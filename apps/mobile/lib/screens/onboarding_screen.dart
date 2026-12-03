@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/app_colors.dart';
+import '../core/app_language.dart';
 import '../widgets/onboarding_illustration.dart';
 import 'home_screen.dart';
 
@@ -47,7 +48,12 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ValueListenableBuilder<AppLanguage>(
+        valueListenable: AppLanguageController.language,
+        builder: (context, language, child) => _buildScreen(context),
+      );
+
+  Widget _buildScreen(BuildContext context) {
     final page = _pages[_index];
 
     return Scaffold(
@@ -75,16 +81,16 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                         )
                       else
                         IconButton(
-                          tooltip: 'Back',
+                          tooltip: appText('Back'),
                           onPressed: () => setState(() => _index--),
                           icon: const Icon(Icons.arrow_back_rounded),
                         ),
                       TextButton(
                         onPressed: _finish,
                         style: TextButton.styleFrom(foregroundColor: appTeal),
-                        child: const Text(
-                          'Skip',
-                          style: TextStyle(fontWeight: FontWeight.w600),
+                        child: Text(
+                          appText('Skip'),
+                          style: const TextStyle(fontWeight: FontWeight.w600),
                         ),
                       ),
                     ],
@@ -114,7 +120,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                   ),
                   const SizedBox(height: 20),
                   Text(
-                    page.title,
+                    appText(page.title),
                     style: const TextStyle(
                       color: appNavy,
                       fontSize: 30,
@@ -158,7 +164,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           Text(
-                            _index == 2 ? 'Get started' : 'Continue',
+                            appText(
+                              _index == 2 ? 'Get started' : 'Continue',
+                            ),
                             style: const TextStyle(
                               fontSize: 15,
                               fontWeight: FontWeight.w700,

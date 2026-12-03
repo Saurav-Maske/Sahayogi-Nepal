@@ -4,6 +4,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/app_colors.dart';
+import '../core/app_language.dart';
 import '../core/saved_volunteer_application.dart';
 import '../core/request_submission.dart';
 import '../core/volunteer_auth_service.dart';
@@ -111,7 +112,7 @@ class _VolunteerLoginScreenState extends State<VolunteerLoginScreen> {
     final email = _emailController.text.trim().toLowerCase();
     if (!RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(email)) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Enter your email address first.')),
+        SnackBar(content: Text(appText('Enter your email address first.'))),
       );
       return;
     }
@@ -131,21 +132,21 @@ class _VolunteerLoginScreenState extends State<VolunteerLoginScreen> {
       if (mounted) {
         _passwordController.clear();
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Password updated. You can now log in.'),
+          SnackBar(
+            content: Text(appText('Password updated. You can now log in.')),
           ),
         );
       }
     } on VolunteerAuthException catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(error.message)),
+          SnackBar(content: Text(appText(error.message))),
         );
       }
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Could not reset the password.')),
+          SnackBar(content: Text(appText('Could not reset the password.'))),
         );
       }
     } finally {
@@ -175,12 +176,13 @@ class _VolunteerLoginScreenState extends State<VolunteerLoginScreen> {
               setDialogState(() => resendSeconds--);
             });
             return AlertDialog(
-              title: const Text('Verify your email'),
+              title: Text(appText('Verify your email')),
               content: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Enter the 6-digit code sent to $email.'),
+                  Text(appTextArgs('Enter the 6-digit code sent to {email}.',
+                      {'email': email})),
                   const SizedBox(height: 12),
                   TextField(
                     controller: controller,
@@ -192,8 +194,9 @@ class _VolunteerLoginScreenState extends State<VolunteerLoginScreen> {
                       }
                     },
                     decoration: InputDecoration(
-                      labelText: 'Verification code',
-                      errorText: errorMessage,
+                      labelText: appText('Verification code'),
+                      errorText:
+                          errorMessage == null ? null : appText(errorMessage!),
                     ),
                   ),
                   Align(
@@ -236,10 +239,11 @@ class _VolunteerLoginScreenState extends State<VolunteerLoginScreen> {
                             },
                       child: Text(
                         resending
-                            ? 'Sending...'
+                            ? appText('Sending...')
                             : resendSeconds > 0
-                                ? 'Resend code in ${resendSeconds}s'
-                                : 'Resend code',
+                                ? appTextArgs('Resend code in {seconds}s',
+                                    {'seconds': '$resendSeconds'})
+                                : appText('Resend code'),
                       ),
                     ),
                   ),
@@ -250,7 +254,7 @@ class _VolunteerLoginScreenState extends State<VolunteerLoginScreen> {
                   onPressed: verifying
                       ? null
                       : () => Navigator.of(dialogContext).pop(),
-                  child: const Text('Cancel'),
+                  child: Text(appText('Cancel')),
                 ),
                 FilledButton(
                   onPressed: verifying
@@ -293,7 +297,7 @@ class _VolunteerLoginScreenState extends State<VolunteerLoginScreen> {
                           height: 18,
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
-                      : const Text('Verify code'),
+                      : Text(appText('Verify code')),
                 ),
               ],
             );
@@ -315,7 +319,7 @@ class _VolunteerLoginScreenState extends State<VolunteerLoginScreen> {
         context: context,
         barrierDismissible: false,
         builder: (dialogContext) => AlertDialog(
-          title: const Text('Create a new password'),
+          title: Text(appText('Create a new password')),
           content: Form(
             key: formKey,
             child: Column(
@@ -324,22 +328,23 @@ class _VolunteerLoginScreenState extends State<VolunteerLoginScreen> {
                 TextFormField(
                   controller: passwordController,
                   obscureText: true,
-                  decoration: const InputDecoration(
-                    labelText: 'New password',
-                    helperText:
-                        '10+ characters with upper, lower, number and symbol',
+                  decoration: InputDecoration(
+                    labelText: appText('New password'),
+                    helperText: appText(
+                        '10+ characters with upper, lower, number and symbol'),
                     helperMaxLines: 2,
                   ),
                   validator: (value) {
                     final password = value ?? '';
                     if (password.length < 10 || password.length > 128) {
-                      return 'Use 10 to 128 characters';
+                      return appText('Use 10 to 128 characters');
                     }
                     if (!RegExp(r'[A-Z]').hasMatch(password) ||
                         !RegExp(r'[a-z]').hasMatch(password) ||
                         !RegExp(r'\d').hasMatch(password) ||
                         !RegExp(r'[^A-Za-z0-9]').hasMatch(password)) {
-                      return 'Add uppercase, lowercase, number and symbol';
+                      return appText(
+                          'Add uppercase, lowercase, number and symbol');
                     }
                     return null;
                   },
@@ -347,11 +352,11 @@ class _VolunteerLoginScreenState extends State<VolunteerLoginScreen> {
                 TextFormField(
                   controller: confirmController,
                   obscureText: true,
-                  decoration: const InputDecoration(
-                    labelText: 'Confirm new password',
+                  decoration: InputDecoration(
+                    labelText: appText('Confirm new password'),
                   ),
                   validator: (value) => value != passwordController.text
-                      ? 'Passwords do not match'
+                      ? appText('Passwords do not match')
                       : null,
                 ),
               ],
@@ -360,7 +365,7 @@ class _VolunteerLoginScreenState extends State<VolunteerLoginScreen> {
           actions: [
             TextButton(
               onPressed: () => Navigator.of(dialogContext).pop(),
-              child: const Text('Cancel'),
+              child: Text(appText('Cancel')),
             ),
             FilledButton(
               onPressed: () {
@@ -368,7 +373,7 @@ class _VolunteerLoginScreenState extends State<VolunteerLoginScreen> {
                   Navigator.of(dialogContext).pop(passwordController.text);
                 }
               },
-              child: const Text('Update password'),
+              child: Text(appText('Update password')),
             ),
           ],
         ),
@@ -388,7 +393,12 @@ class _VolunteerLoginScreenState extends State<VolunteerLoginScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) => ValueListenableBuilder<AppLanguage>(
+        valueListenable: AppLanguageController.language,
+        builder: (context, language, child) => _buildScreen(context),
+      );
+
+  Widget _buildScreen(BuildContext context) => Scaffold(
         backgroundColor: appPaper,
         body: SafeArea(
           child: Form(
@@ -402,13 +412,13 @@ class _VolunteerLoginScreenState extends State<VolunteerLoginScreen> {
                     children: [
                       IconButton(
                         onPressed: () => Navigator.of(context).pop(),
-                        tooltip: 'Back',
+                        tooltip: appText('Back'),
                         icon: const Icon(Icons.arrow_back_rounded),
                       ),
                       const SizedBox(width: 8),
-                      const Text(
-                        'Volunteer login',
-                        style: TextStyle(
+                      Text(
+                        appText('Volunteer login'),
+                        style: const TextStyle(
                           color: appNavy,
                           fontSize: 18,
                           fontWeight: FontWeight.w700,
@@ -428,11 +438,11 @@ class _VolunteerLoginScreenState extends State<VolunteerLoginScreen> {
                     ),
                   ),
                   const SizedBox(height: 16),
-                  const Center(
+                  Center(
                     child: Text(
-                      'Welcome back,\nvolunteer.',
+                      appText('Welcome back,\nvolunteer.'),
                       textAlign: TextAlign.center,
-                      style: TextStyle(
+                      style: const TextStyle(
                         color: appNavy,
                         fontSize: 30,
                         height: 1.2,
@@ -442,7 +452,7 @@ class _VolunteerLoginScreenState extends State<VolunteerLoginScreen> {
                   ),
                   const SizedBox(height: 24),
                   _loginField(
-                    label: 'Email address',
+                    label: appText('Email address'),
                     hint: 'johndoe@email.com',
                     controller: _emailController,
                     keyboardType: TextInputType.emailAddress,
@@ -450,19 +460,19 @@ class _VolunteerLoginScreenState extends State<VolunteerLoginScreen> {
                       final email = value?.trim() ?? '';
                       if (!RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$')
                           .hasMatch(email)) {
-                        return 'Enter a valid email address';
+                        return appText('Enter a valid email address');
                       }
                       return null;
                     },
                   ),
                   const SizedBox(height: 20),
                   _loginField(
-                    label: 'Password',
-                    hint: 'Enter your password',
+                    label: appText('Password'),
+                    hint: appText('Enter your password'),
                     controller: _passwordController,
                     isPassword: true,
                     validator: (value) => value == null || value.isEmpty
-                        ? 'Enter your password'
+                        ? appText('Enter your password')
                         : null,
                   ),
                   Align(
@@ -479,9 +489,9 @@ class _VolunteerLoginScreenState extends State<VolunteerLoginScreen> {
                               height: 16,
                               child: CircularProgressIndicator(strokeWidth: 2),
                             )
-                          : const Text(
-                              'Forgot password?',
-                              style: TextStyle(fontSize: 12),
+                          : Text(
+                              appText('Forgot password?'),
+                              style: const TextStyle(fontSize: 12),
                             ),
                     ),
                   ),
@@ -489,7 +499,7 @@ class _VolunteerLoginScreenState extends State<VolunteerLoginScreen> {
                   if (_signInError != null) ...[
                     const SizedBox(height: 8),
                     Text(
-                      _signInError!,
+                      appText(_signInError!),
                       style: const TextStyle(
                         color: Colors.redAccent,
                         fontSize: 12,
@@ -513,7 +523,7 @@ class _VolunteerLoginScreenState extends State<VolunteerLoginScreen> {
                                 color: Colors.white,
                               ),
                             )
-                          : const Text('Log in'),
+                          : Text(appText('Log in')),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: appNavy,
                         foregroundColor: Colors.white,
@@ -541,9 +551,9 @@ class _VolunteerLoginScreenState extends State<VolunteerLoginScreen> {
                             minimumSize: Size.zero,
                             tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                           ),
-                          child: const Text(
-                            'Become a Volunteer',
-                            style: TextStyle(
+                          child: Text(
+                            appText('Become a Volunteer'),
+                            style: const TextStyle(
                               fontSize: 13,
                               fontWeight: FontWeight.w700,
                             ),
@@ -571,7 +581,7 @@ class _VolunteerLoginScreenState extends State<VolunteerLoginScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            label,
+            appText(label),
             style: const TextStyle(
               color: Color(0xFF263746),
               fontSize: 12,
@@ -598,8 +608,9 @@ class _VolunteerLoginScreenState extends State<VolunteerLoginScreen> {
                       onPressed: () => setState(
                         () => _passwordVisible = !_passwordVisible,
                       ),
-                      tooltip:
-                          _passwordVisible ? 'Hide password' : 'Show password',
+                      tooltip: _passwordVisible
+                          ? appText('Hide password')
+                          : appText('Show password'),
                       icon: Icon(
                         _passwordVisible
                             ? Icons.visibility_off_outlined

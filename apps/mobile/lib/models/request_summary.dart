@@ -2,37 +2,44 @@ import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 
 import '../core/app_colors.dart';
+import '../core/app_language.dart';
 
 class RequestSummaryData {
   const RequestSummaryData({
     required this.id,
-    required this.title,
-    required this.trackingTitle,
-    required this.amountAndLocation,
-    required this.requestSummary,
-    required this.location,
-    required this.submittedAt,
-    required this.referenceLine,
-    required this.status,
-    this.isDonation = false,
+    required this.kind,
+    required this.itemTypes,
+    required this.quantities,
+    required this.donationName,
+    required this.volunteers,
+    required this.district,
+    required this.createdAt,
+    required this.rawStatus,
+    required this.isDonation,
     this.trackingToken,
     this.requestKind,
     this.serverStatus,
+    this.trackingTitleOverride,
+    this.requestSummaryOverride,
+    this.statusOverride,
   });
 
   final String id;
-  final String title;
-  final String trackingTitle;
-  final String amountAndLocation;
-  final String requestSummary;
-  final String location;
-  final String submittedAt;
-  final String referenceLine;
-  final String status;
+  final String kind;
+  final List<String> itemTypes;
+  final String quantities;
+  final String? donationName;
+  final int? volunteers;
+  final String district;
+  final DateTime? createdAt;
+  final String rawStatus;
   final bool isDonation;
   final String? trackingToken;
   final String? requestKind;
   final String? serverStatus;
+  final String? trackingTitleOverride;
+  final String? requestSummaryOverride;
+  final String? statusOverride;
 
   factory RequestSummaryData.fromSavedSubmission(
     Map<String, dynamic> record,
@@ -42,9 +49,9 @@ class RequestSummaryData {
         .whereType<Map>()
         .map((item) => Map<String, dynamic>.from(item))
         .toList();
-    final types = items
-        .map((item) => _itemTypeLabel('${item['item_type'] ?? ''}'))
-        .toSet()
+    final itemTypes = items
+        .map((item) => '${item['item_type'] ?? ''}')
+        .where((value) => value.isNotEmpty)
         .toList();
     final quantities = items
         .map((item) {
@@ -54,53 +61,26 @@ class RequestSummaryData {
         })
         .where((value) => value.isNotEmpty)
         .join(', ');
-    final isDonation = kind == 'donation_offer';
     final note = '${record['notes'] ?? ''}';
     final donationName =
         RegExp(r'Resource: ([^\n—]+)').firstMatch(note)?.group(1)?.trim();
-    final title = switch (kind) {
-      'donation_offer' => donationName?.isNotEmpty == true
-          ? 'Donation: $donationName'
-          : 'Community resource donation',
-      'healthcare_request' => 'Health worker support',
-      'transport_request' => 'Transport manpower support',
-      'manpower_request' => 'Human manpower support',
-      _ => types.isEmpty
-          ? 'Resource assistance request'
-          : '${types.join(', ')} needed',
-    };
-    final volunteers = record['volunteers_needed'];
-    final amount = volunteers != null
-        ? '$volunteers volunteers'
-        : quantities.isEmpty
-            ? 'Resource details submitted'
-            : quantities;
-    final district = '${record['district'] ?? ''}'.trim();
-    final place = district.isEmpty ? 'Location provided' : district;
+    final rawVolunteers = record['volunteers_needed'];
+    final volunteers = rawVolunteers is num
+        ? rawVolunteers.toInt()
+        : int.tryParse('${rawVolunteers ?? ''}');
     final createdAt =
         DateTime.tryParse('${record['created_at'] ?? ''}')?.toLocal();
-    final dateLabel = createdAt == null
-        ? 'Recently'
-        : DateFormat('d MMM yyyy, HH:mm').format(createdAt);
-    final status =
-        _displayStatus('${record['status'] ?? 'pending_admin_review'}');
-    final reference = '${record['public_ref'] ?? 'Request'}';
-    final requestSummary = volunteers != null
-        ? '$volunteers volunteers requested'
-        : quantities.isEmpty
-            ? title
-            : quantities;
     return RequestSummaryData(
-      id: reference,
-      title: title,
-      trackingTitle: title,
-      amountAndLocation: '$amount · $place',
-      requestSummary: requestSummary,
-      location: place,
-      submittedAt: dateLabel,
-      referenceLine: 'Submitted $dateLabel',
-      status: status,
-      isDonation: isDonation,
+      id: '${record['public_ref'] ?? 'Request'}',
+      kind: kind,
+      itemTypes: itemTypes,
+      quantities: quantities,
+      donationName: donationName,
+      volunteers: volunteers,
+      district: '${record['district'] ?? ''}'.trim(),
+      createdAt: createdAt,
+      rawStatus: '${record['status'] ?? 'pending_admin_review'}',
+      isDonation: kind == 'donation_offer',
       trackingToken: record['tracking_token']?.toString(),
       requestKind: kind,
       serverStatus: '${record['status'] ?? 'pending_admin_review'}',
@@ -115,19 +95,75 @@ class RequestSummaryData {
   }) =>
       RequestSummaryData(
         id: id,
-        title: title,
-        trackingTitle: trackingTitle ?? this.trackingTitle,
-        amountAndLocation: amountAndLocation,
-        requestSummary: requestSummary ?? this.requestSummary,
-        location: location,
-        submittedAt: submittedAt,
-        referenceLine: referenceLine,
-        status: status ?? this.status,
+        kind: kind,
+        itemTypes: itemTypes,
+        quantities: quantities,
+        donationName: donationName,
+        volunteers: volunteers,
+        district: district,
+        createdAt: createdAt,
+        rawStatus: serverStatus ?? rawStatus,
         isDonation: isDonation,
         trackingToken: trackingToken,
         requestKind: requestKind,
         serverStatus: serverStatus ?? this.serverStatus,
+        trackingTitleOverride: trackingTitle ?? trackingTitleOverride,
+        requestSummaryOverride: requestSummary ?? requestSummaryOverride,
+        statusOverride: status ?? statusOverride,
       );
+
+  String get title {
+    final types = itemTypes.map(_itemTypeLabel).toList();
+    return switch (kind) {
+      'donation_offer' => donationName?.isNotEmpty == true
+          ? appTextArgs('Donation: {name}', {'name': donationName!})
+          : appText('Community resource donation'),
+      'healthcare_request' => appText('Health worker support'),
+      'transport_request' => appText('Transport manpower support'),
+      'manpower_request' => appText('Human manpower support'),
+      _ => types.isEmpty
+          ? appText('Resource assistance request')
+          : appTextArgs('{types} needed', {'types': types.join(', ')}),
+    };
+  }
+
+  String get trackingTitle => trackingTitleOverride ?? title;
+
+  String get _amount {
+    if (volunteers != null) {
+      return appTextArgs('{count} volunteers', {'count': '$volunteers'});
+    }
+    if (quantities.isEmpty) return appText('Resource details submitted');
+    return quantities;
+  }
+
+  String get location {
+    final place = district.isEmpty ? appText('Location provided') : district;
+    return place;
+  }
+
+  String get amountAndLocation => '$_amount · $location';
+
+  String get submittedAt => createdAt == null
+      ? appText('Recently')
+      : DateFormat('d MMM yyyy, HH:mm').format(createdAt!);
+
+  String get referenceLine => appTextArgs(
+        'Submitted {date}',
+        {'date': submittedAt},
+      );
+
+  String get requestSummary =>
+      requestSummaryOverride ??
+      (volunteers != null
+          ? appTextArgs('{count} volunteers requested', {
+              'count': '$volunteers',
+            })
+          : quantities.isEmpty
+              ? title
+              : quantities);
+
+  String get status => statusOverride ?? _displayStatus(rawStatus);
 
   String get reference => '$id · $referenceLine';
 
@@ -141,11 +177,11 @@ class RequestSummaryData {
 }
 
 String _itemTypeLabel(String type) => switch (type) {
-      'food' => 'Food',
-      'drinking_water' => 'Drinking water',
-      'medical_supplies' => 'Medicine',
-      'cloth' => 'Clothing',
-      'temp_shelter' => 'Temporary shelter',
+      'food' => appText('Food'),
+      'drinking_water' => appText('Drinking water'),
+      'medical_supplies' => appText('Medicine'),
+      'cloth' => appText('Clothing'),
+      'temp_shelter' => appText('Temporary shelter'),
       _ => type.replaceAll('_', ' '),
     };
 

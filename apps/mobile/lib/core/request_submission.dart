@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'api.dart';
+import 'app_language.dart';
 
 const _savedRequestsKey = 'sahayogi_submitted_requests_v1';
 
@@ -111,13 +112,15 @@ String? normalizeNepalPhone(String value) {
 
 String? validateNepalPhone(String? value) =>
     normalizeNepalPhone(value ?? '') == null
-        ? 'Enter a 10-digit phone number'
+        ? appText('Enter a 10-digit phone number')
         : null;
 
 String? validateRequesterName(String? value) {
   final name = value?.trim() ?? '';
-  if (name.length < 2) return 'Enter your name';
-  if (name.length > 120) return 'Name must be 120 characters or fewer';
+  if (name.length < 2) return appText('Enter your name');
+  if (name.length > 120) {
+    return appText('Name must be 120 characters or fewer');
+  }
   return null;
 }
 
@@ -159,15 +162,18 @@ Future<void> showSubmissionSuccessDialog(
   await showDialog<void>(
     context: context,
     builder: (dialogContext) => AlertDialog(
-      title: const Text('Request submitted'),
+      title: Text(appText('Request submitted')),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Reference: $reference'),
-          Text('Status: ${status.replaceAll('_', ' ')}'),
+          Text(appTextArgs('Reference: {reference}', {'reference': reference})),
+          Text(appTextArgs(
+            'Status: {status}',
+            {'status': appText(status.replaceAll('_', ' '))},
+          )),
           const SizedBox(height: 10),
-          const Text('Save this tracking token. It is shown only once.'),
+          Text(appText('Save this tracking token. It is shown only once.')),
           if (token.isNotEmpty) ...[
             const SizedBox(height: 8),
             SelectableText(token),
@@ -181,16 +187,16 @@ Future<void> showSubmissionSuccessDialog(
               await Clipboard.setData(ClipboardData(text: token));
               if (dialogContext.mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Tracking token copied.')),
+                  SnackBar(content: Text(appText('Tracking token copied.'))),
                 );
               }
             },
             icon: const Icon(Icons.copy_rounded),
-            label: const Text('Copy token'),
+            label: Text(appText('Copy token')),
           ),
         TextButton(
           onPressed: () => Navigator.of(dialogContext).pop(),
-          child: const Text('Done'),
+          child: Text(appText('Done')),
         ),
       ],
     ),
@@ -200,7 +206,8 @@ Future<void> showSubmissionSuccessDialog(
 void showSubmissionError<T>(BuildContext context, ApiResult<T> result) {
   ScaffoldMessenger.of(context).showSnackBar(
     SnackBar(
-      content: Text(result.errorMessage ?? 'Could not submit request.'),
+      content:
+          Text(appText(result.errorMessage ?? 'Could not submit request.')),
     ),
   );
 }

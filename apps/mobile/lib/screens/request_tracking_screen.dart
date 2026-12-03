@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/api.dart';
 import '../core/app_home_navigation.dart';
+import '../core/app_language.dart';
 import '../core/app_colors.dart';
 import '../core/request_submission.dart';
 import '../core/volunteer_auth_service.dart';
@@ -80,7 +81,8 @@ class _RequestTrackingScreenState extends State<RequestTrackingScreen> {
       if (showErrors) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(result.errorMessage ?? 'Could not refresh tracking.'),
+            content: Text(appText(
+                result.errorMessage ?? 'Could not refresh tracking.')),
           ),
         );
       }
@@ -149,12 +151,12 @@ class _RequestTrackingScreenState extends State<RequestTrackingScreen> {
     await showDialog<void>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text(purpose == 'pickup' ? 'Pickup code' : 'Delivery code'),
+        title: Text(appText(purpose == 'pickup' ? 'Pickup code' : 'Delivery code')),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Read this one-time code to the volunteer.'),
+            Text(appText('Read this one-time code to the volunteer.')),
             const SizedBox(height: 14),
             Center(
               child: SelectableText(
@@ -169,14 +171,16 @@ class _RequestTrackingScreenState extends State<RequestTrackingScreen> {
             ),
             if (expires != null) ...[
               const SizedBox(height: 8),
-              Text('Expires ${DateFormat('HH:mm').format(expires)}'),
+              Text(appTextArgs('Expires {time}', {
+                'time': DateFormat('HH:mm').format(expires),
+              })),
             ],
           ],
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Done'),
+            child: Text(appText('Done')),
           ),
         ],
       ),
@@ -201,14 +205,14 @@ class _RequestTrackingScreenState extends State<RequestTrackingScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Update pickup quantities'),
+        title: Text(appText('Update pickup quantities')),
         content: SizedBox(
           width: 380,
           child: ListView(
             shrinkWrap: true,
             children: [
-              const Text(
-                  'Enter the number of kits you can provide. At least one item must remain.'),
+              Text(appText(
+                  'Enter the number of kits you can provide. At least one item must remain.')),
               const SizedBox(height: 12),
               ...List.generate(items.length, (index) {
                 final item = items[index];
@@ -218,8 +222,10 @@ class _RequestTrackingScreenState extends State<RequestTrackingScreen> {
                     controller: controllers[index],
                     keyboardType: TextInputType.number,
                     decoration: InputDecoration(
-                      labelText:
-                          '${_itemLabel(item['item_type']?.toString() ?? 'Item')} kits',
+                      labelText: appTextArgs('{item} kits', {
+                        'item': _itemLabel(
+                            item['item_type']?.toString() ?? appText('Item')),
+                      }),
                       border: const OutlineInputBorder(),
                     ),
                   ),
@@ -231,10 +237,10 @@ class _RequestTrackingScreenState extends State<RequestTrackingScreen> {
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(dialogContext, false),
-              child: const Text('Cancel')),
+              child: Text(appText('Cancel'))),
           FilledButton(
               onPressed: () => Navigator.pop(dialogContext, true),
-              child: const Text('Save')),
+              child: Text(appText('Save'))),
         ],
       ),
     );
@@ -258,8 +264,8 @@ class _RequestTrackingScreenState extends State<RequestTrackingScreen> {
         for (final controller in controllers) {
           controller.dispose();
         }
-        _showActionError(
-            'Enter whole kit quantities within the approved amount.');
+        _showActionError(appText(
+            'Enter whole kit quantities within the approved amount.'));
         return;
       }
       if (qty != original) updates.add({'item_id': id, 'qty': qty});
@@ -292,31 +298,31 @@ class _RequestTrackingScreenState extends State<RequestTrackingScreen> {
       note = await showDialog<String>(
         context: context,
         builder: (dialogContext) => AlertDialog(
-          title: const Text('Report a short delivery'),
+          title: Text(appText('Report a short delivery')),
           content: TextField(
             controller: controller,
             minLines: 2,
             maxLines: 4,
-            decoration: const InputDecoration(
-              labelText: 'What was missing?',
-              border: OutlineInputBorder(),
+            decoration: InputDecoration(
+              labelText: appText('What was missing?'),
+              border: const OutlineInputBorder(),
             ),
           ),
           actions: [
             TextButton(
                 onPressed: () => Navigator.pop(dialogContext),
-                child: const Text('Cancel')),
+                child: Text(appText('Cancel'))),
             FilledButton(
                 onPressed: () =>
                     Navigator.pop(dialogContext, controller.text.trim()),
-                child: const Text('Submit')),
+                child: Text(appText('Submit'))),
           ],
         ),
       );
       controller.dispose();
       if (note == null || !mounted) return;
       if (note.trim().length < 2) {
-        _showActionError('Add a short note about the missing items.');
+        _showActionError(appText('Add a short note about the missing items.'));
         return;
       }
     }
@@ -341,15 +347,17 @@ class _RequestTrackingScreenState extends State<RequestTrackingScreen> {
     await _refreshTracking(showErrors: false);
     if (!full && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-            content: Text('Short delivery reported to the response team.')),
+        SnackBar(
+            content: Text(appText(
+                'Short delivery reported to the response team.'))),
       );
     }
   }
 
   void _showActionError(String? message) {
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message ?? 'Could not complete this action.')),
+      SnackBar(
+          content: Text(appText(message ?? 'Could not complete this action.'))),
     );
   }
 
@@ -379,8 +387,8 @@ class _RequestTrackingScreenState extends State<RequestTrackingScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('Actions',
-              style: TextStyle(
+          Text(appText('Actions'),
+              style: const TextStyle(
                   color: appNavy, fontSize: 17, fontWeight: FontWeight.w700)),
           const SizedBox(height: 10),
           if (purpose == 'pickup' || purpose == 'delivery')
@@ -390,8 +398,10 @@ class _RequestTrackingScreenState extends State<RequestTrackingScreen> {
                   onPressed: _actionLoading ? null : _issueRequesterCode,
                   icon: const Icon(Icons.password_rounded),
                   label: Text(_actionLoading
-                      ? 'Please wait…'
-                      : 'Get ${purpose == 'pickup' ? 'pickup' : 'delivery'} code'),
+                      ? appText('Please wait…')
+                      : appText(purpose == 'pickup'
+                          ? 'Get pickup code'
+                          : 'Get delivery code')),
                 )),
           if (canEditPickup)
             SizedBox(
@@ -399,25 +409,25 @@ class _RequestTrackingScreenState extends State<RequestTrackingScreen> {
                 child: OutlinedButton.icon(
                   onPressed: _actionLoading ? null : _editDonationQuantities,
                   icon: const Icon(Icons.edit_outlined),
-                  label: const Text('Update donation quantities'),
+                  label: Text(appText('Update donation quantities')),
                 )),
           if (canConfirmDelivery) ...[
-            const Text('Did the delivered items arrive as expected?',
-                style: TextStyle(color: appMuted, fontSize: 13)),
+            Text(appText('Did the delivered items arrive as expected?'),
+                style: const TextStyle(color: appMuted, fontSize: 13)),
             const SizedBox(height: 6),
             SizedBox(
                 width: double.infinity,
                 child: FilledButton(
                   onPressed:
                       _actionLoading ? null : () => _confirmDelivery(true),
-                  child: const Text('Confirm full delivery'),
+                  child: Text(appText('Confirm full delivery')),
                 )),
             SizedBox(
                 width: double.infinity,
                 child: TextButton(
                   onPressed:
                       _actionLoading ? null : () => _confirmDelivery(false),
-                  child: const Text('Report missing items'),
+                  child: Text(appText('Report missing items')),
                 )),
           ],
         ],
@@ -442,7 +452,7 @@ class _RequestTrackingScreenState extends State<RequestTrackingScreen> {
       return null;
     }
     return _VolunteerPosition(
-      name: '${assignment['volunteer_first_name'] ?? 'Volunteer'}',
+      name: '${assignment['volunteer_first_name'] ?? appText('Volunteer')}',
       point: LatLng(latitude, longitude),
       updatedAt:
           DateTime.tryParse('${rawLocation['updated_at'] ?? ''}')?.toLocal(),
@@ -525,7 +535,12 @@ class _RequestTrackingScreenState extends State<RequestTrackingScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) => ValueListenableBuilder<AppLanguage>(
+        valueListenable: AppLanguageController.language,
+        builder: (context, language, child) => _buildScreen(context),
+      );
+
+  Widget _buildScreen(BuildContext context) => Scaffold(
         backgroundColor: appPaper,
         body: SafeArea(
           bottom: false,
@@ -544,7 +559,8 @@ class _RequestTrackingScreenState extends State<RequestTrackingScreen> {
                     ),
                     Expanded(
                       child: Text(
-                        request.isDonation ? 'Track donation' : 'Track request',
+                        appText(
+                            request.isDonation ? 'Track donation' : 'Track request'),
                         style: const TextStyle(
                           color: appNavy,
                           fontSize: 18,
@@ -599,9 +615,9 @@ class _RequestTrackingScreenState extends State<RequestTrackingScreen> {
                       _requesterActions(),
                     ],
                     const SizedBox(height: 22),
-                    const Text(
-                      'Assigned volunteer location',
-                      style: TextStyle(
+                    Text(
+                      appText('Assigned volunteer location'),
+                      style: const TextStyle(
                         color: appNavy,
                         fontSize: 18,
                         fontWeight: FontWeight.w700,
@@ -617,9 +633,9 @@ class _RequestTrackingScreenState extends State<RequestTrackingScreen> {
                           request.trackingToken?.isNotEmpty == true,
                     ),
                     const SizedBox(height: 22),
-                    const Text(
-                      'Your relief journey',
-                      style: TextStyle(
+                    Text(
+                      appText('Your relief journey'),
+                      style: const TextStyle(
                         color: appNavy,
                         fontSize: 18,
                         fontWeight: FontWeight.w700,
@@ -629,8 +645,8 @@ class _RequestTrackingScreenState extends State<RequestTrackingScreen> {
                     if (_tracking == null)
                       _TrackingMessage(
                         message: _refreshing
-                            ? 'Loading tracking details from the server…'
-                            : 'Tracking details are unavailable. Pull down to try again.',
+                            ? appText('Loading tracking details from the server…')
+                            : appText('Tracking details are unavailable. Pull down to try again.'),
                       )
                     else
                       _JourneyCard(
@@ -639,9 +655,9 @@ class _RequestTrackingScreenState extends State<RequestTrackingScreen> {
                         fulfilled: request.status == 'Fulfilled',
                       ),
                     const SizedBox(height: 22),
-                    const Text(
-                      'Latest update',
-                      style: TextStyle(
+                    Text(
+                      appText('Latest update'),
+                      style: const TextStyle(
                         color: appNavy,
                         fontSize: 18,
                         fontWeight: FontWeight.w700,
@@ -715,7 +731,7 @@ class _StatusBadge extends StatelessWidget {
         border: Border.all(color: border),
       ),
       child: Text(
-        status,
+        appText(status),
         style: TextStyle(
           color: status == 'Pending'
               ? const Color(0xFF866500)
@@ -766,7 +782,7 @@ class _RequestInfoCard extends StatelessWidget {
             ),
             const SizedBox(height: 13),
             Text(
-              'Submitted ${request.submittedAt}',
+              appTextArgs('Submitted {date}', {'date': request.submittedAt}),
               style: const TextStyle(color: appMuted, fontSize: 10),
             ),
           ],
@@ -868,7 +884,7 @@ class _JourneyRow extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  step.title,
+                  appText(step.title),
                   style: TextStyle(
                     color: isComplete || isCurrent ? appNavy : appMuted,
                     fontSize: 13,
@@ -877,7 +893,7 @@ class _JourneyRow extends StatelessWidget {
                 ),
                 const SizedBox(height: 3),
                 Text(
-                  step.time,
+                  appText(step.time),
                   style: const TextStyle(color: appMuted, fontSize: 10),
                 ),
               ],
@@ -921,17 +937,17 @@ class _VolunteerLocationMap extends StatelessWidget {
     if (positions.isEmpty) {
       final String message;
       if (loading) {
-        message = 'Loading volunteer location…';
+        message = appText('Loading volunteer location…');
       } else if (!trackingTokenAvailable) {
-        message = 'A tracking token is unavailable for this request.';
+        message = appText('A tracking token is unavailable for this request.');
       } else if (!trackingLoaded) {
-        message =
-            'Could not load live location. Pull down to try again.';
+        message = appText(
+            'Could not load live location. Pull down to try again.');
       } else if (hasAssignedVolunteer) {
-        message =
-            'Waiting for the assigned volunteer to share a live location.';
+        message = appText(
+            'Waiting for the assigned volunteer to share a live location.');
       } else {
-        message = 'A volunteer has not been assigned yet.';
+        message = appText('A volunteer has not been assigned yet.');
       }
       return _TrackingMessage(message: message, height: 170);
     }
@@ -1010,7 +1026,9 @@ class _VolunteerLocationMap extends StatelessWidget {
                   child: Text(
                     positions.length == 1
                         ? '${positions.first.name} · ${_updatedLabel(positions.first.updatedAt)}'
-                        : '${positions.length} assigned volunteers · updates every 15 seconds',
+                        : appTextArgs(
+                            '{count} assigned volunteers · updates every 15 seconds',
+                            {'count': '${positions.length}'}),
                     style: const TextStyle(
                       color: appNavy,
                       fontSize: 10,
@@ -1027,8 +1045,10 @@ class _VolunteerLocationMap extends StatelessWidget {
   }
 
   String _updatedLabel(DateTime? updatedAt) => updatedAt == null
-      ? 'update time unavailable'
-      : 'updated ${DateFormat('d MMM, HH:mm').format(updatedAt)}';
+      ? appText('update time unavailable')
+      : appTextArgs('updated {time}', {
+          'time': DateFormat('d MMM, HH:mm').format(updatedAt),
+        });
 }
 
 class _TrackingMessage extends StatelessWidget {
@@ -1077,26 +1097,36 @@ class _LatestUpdate extends StatelessWidget {
             : isClosed
                 ? const Color(0xFFFFF0EF)
                 : const Color(0xFFEAF0F5);
-    final subject = isDonation ? 'Donation' : 'Request';
+    final subject = appText(isDonation ? 'Donation' : 'Request');
     final title = switch (status) {
-      'Fulfilled' => '$subject fulfilled',
-      'Pending' => '$subject pending',
-      'Matched' => '$subject matched',
-      'Declined' => '$subject declined',
-      'Cancelled' => '$subject cancelled',
-      _ => '$subject in progress',
+      'Fulfilled' => appTextArgs('{subject} fulfilled', {'subject': subject}),
+      'Pending' => appTextArgs('{subject} pending', {'subject': subject}),
+      'Matched' => appTextArgs('{subject} matched', {'subject': subject}),
+      'Declined' => appTextArgs('{subject} declined', {'subject': subject}),
+      'Cancelled' => appTextArgs('{subject} cancelled', {'subject': subject}),
+      _ => appTextArgs('{subject} in progress', {'subject': subject}),
     };
     final subjectLower = subject.toLowerCase();
     final message = switch (status) {
-      'Pending' =>
-        'The backend reports this $subjectLower is waiting for a volunteer match.',
-      'Matched' =>
-        'A volunteer has been assigned. Their live location appears above when sharing is active.',
-      'In progress' => 'The backend reports this $subjectLower is in progress.',
-      'Fulfilled' => 'The backend reports this $subjectLower is fulfilled.',
-      'Declined' => 'The backend reports this $subjectLower was declined.',
-      'Cancelled' => 'The backend reports this $subjectLower was cancelled.',
-      _ => 'Current status: $status.',
+      'Pending' => appTextArgs(
+          'The backend reports this {subject} is waiting for a volunteer match.',
+          {'subject': subjectLower}),
+      'Matched' => appText(
+          'A volunteer has been assigned. Their live location appears above when sharing is active.'),
+      'In progress' => appTextArgs(
+          'The backend reports this {subject} is in progress.',
+          {'subject': subjectLower}),
+      'Fulfilled' => appTextArgs(
+          'The backend reports this {subject} is fulfilled.',
+          {'subject': subjectLower}),
+      'Declined' => appTextArgs(
+          'The backend reports this {subject} was declined.',
+          {'subject': subjectLower}),
+      'Cancelled' => appTextArgs(
+          'The backend reports this {subject} was cancelled.',
+          {'subject': subjectLower}),
+      _ => appTextArgs(
+          'Current status: {status}.', {'status': appText(status)}),
     };
 
     return Container(
@@ -1159,23 +1189,25 @@ class _TrackingNavigationBar extends StatelessWidget {
               children: [
                 _TrackingNavigationItem(
                   icon: Icons.home_outlined,
-                  label: 'Home',
+                  label: appText('Home'),
                   onTap: onHome,
                 ),
                 _TrackingNavigationItem(
                   icon: Icons.map_outlined,
-                  label: 'Explore',
+                  label: appText('Explore'),
                   onTap: onExplore,
                 ),
                 _TrackingNavigationItem(
                   icon: Icons.inventory_2_outlined,
-                  label: 'Requests',
+                  label: appText('Requests'),
                   selected: true,
                   onTap: onRequests,
                 ),
                 _TrackingNavigationItem(
                   icon: Icons.person_outline_rounded,
-                  label: VolunteerAuthService.hasSession ? 'Profile' : 'Join',
+                  label: VolunteerAuthService.hasSession
+                      ? appText('Profile')
+                      : appText('Join'),
                   onTap: onProfile,
                 ),
               ],

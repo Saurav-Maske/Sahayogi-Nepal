@@ -3,6 +3,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/api.dart';
 import '../core/app_colors.dart';
+import '../core/app_language.dart';
 import '../core/volunteer_session_guard.dart';
 import 'volunteer_assignment_screen.dart';
 import 'volunteer_login_screen.dart';
@@ -63,45 +64,48 @@ class _AssignedTaskScreenState extends State<AssignedTaskScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => VolunteerSessionGuard(
-        onUnauthorized: () => openVolunteerLogin(context),
-        child: _assignment != null
-            ? VolunteerAssignmentScreen(
-                assignmentId: '${_assignment!['id']}',
-                initialOffer: _assignment!,
-              )
-            : Scaffold(
-                backgroundColor: appPaper,
-                appBar: AppBar(
+  Widget build(BuildContext context) => ValueListenableBuilder<AppLanguage>(
+        valueListenable: AppLanguageController.language,
+        builder: (context, language, child) => VolunteerSessionGuard(
+          onUnauthorized: () => openVolunteerLogin(context),
+          child: _assignment != null
+              ? VolunteerAssignmentScreen(
+                  assignmentId: '${_assignment!['id']}',
+                  initialOffer: _assignment!,
+                )
+              : Scaffold(
                   backgroundColor: appPaper,
-                  foregroundColor: appNavy,
-                  elevation: 0,
-                  title: const Text('Assigned task'),
-                ),
-                body: RefreshIndicator(
-                  onRefresh: _loadAssignment,
-                  child: ListView(
-                    physics: const AlwaysScrollableScrollPhysics(),
-                    children: [
-                      SizedBox(
-                        height: MediaQuery.sizeOf(context).height * 0.65,
-                        child: Center(
-                          child: _loading
-                              ? const CircularProgressIndicator()
-                              : Padding(
-                                  padding: const EdgeInsets.all(24),
-                                  child: Text(
-                                    _error ??
-                                        'Could not load your assigned task.',
-                                    textAlign: TextAlign.center,
-                                    style: const TextStyle(color: appMuted),
+                  appBar: AppBar(
+                    backgroundColor: appPaper,
+                    foregroundColor: appNavy,
+                    elevation: 0,
+                    title: Text(appText('Assigned task')),
+                  ),
+                  body: RefreshIndicator(
+                    onRefresh: _loadAssignment,
+                    child: ListView(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      children: [
+                        SizedBox(
+                          height: MediaQuery.sizeOf(context).height * 0.65,
+                          child: Center(
+                            child: _loading
+                                ? const CircularProgressIndicator()
+                                : Padding(
+                                    padding: const EdgeInsets.all(24),
+                                    child: Text(
+                                      appText(_error ??
+                                          'Could not load your assigned task.'),
+                                      textAlign: TextAlign.center,
+                                      style: const TextStyle(color: appMuted),
+                                    ),
                                   ),
-                                ),
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
-              ),
+        ),
       );
 }

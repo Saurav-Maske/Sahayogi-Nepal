@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/app_colors.dart';
+import '../core/app_language.dart';
 import '../core/saved_volunteer_application.dart';
 import '../core/volunteer_auth_service.dart';
 import 'volunteer_login_screen.dart';
@@ -102,18 +103,33 @@ class _VolunteerApplicationStatusScreenState
     );
   }
 
+  String _applicationStatusLabel() {
+    if (_isRejected) return appText('Declined');
+    if (_isApproved) return appText('Approved');
+    return appText('Pending');
+  }
+
   @override
-  Widget build(BuildContext context) {
-    final title = _isRejected
+  Widget build(BuildContext context) => ValueListenableBuilder<AppLanguage>(
+        valueListenable: AppLanguageController.language,
+        builder: (context, language, child) => _buildScreen(context),
+      );
+
+  Widget _buildScreen(BuildContext context) {
+    final title = appText(_isRejected
         ? 'Application not approved'
         : _isApproved
             ? 'Application approved'
-            : 'Application pending';
+            : 'Application pending');
     final description = _isRejected
-        ? 'Your application was not approved. You can update your details and submit a new application.'
+        ? appText(
+            'Your application was not approved. You can update your details and submit a new application.')
         : _isApproved
-            ? 'We sent a secure password setup link to ${widget.email}. Create and confirm your password from that link, then log in to open your volunteer dashboard.'
-            : 'Your application has been sent to the admin team. We will keep checking for a decision.';
+            ? appTextArgs(
+                'We sent a secure password setup link to {email}. Create and confirm your password from that link, then log in to open your volunteer dashboard.',
+                {'email': widget.email})
+            : appText(
+                'Your application has been sent to the admin team. We will keep checking for a decision.');
 
     return Scaffold(
       backgroundColor: appPaper,
@@ -122,9 +138,9 @@ class _VolunteerApplicationStatusScreenState
         foregroundColor: appNavy,
         elevation: 0,
         automaticallyImplyLeading: false,
-        title: const Text(
-          'Application status',
-          style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+        title: Text(
+          appText('Application status'),
+          style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
         ),
       ),
       body: SafeArea(
@@ -192,9 +208,9 @@ class _VolunteerApplicationStatusScreenState
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      'REQUEST STATUS',
-                      style: TextStyle(
+                    Text(
+                      appText('REQUEST STATUS'),
+                      style: const TextStyle(
                         color: appMuted,
                         fontSize: 11,
                         letterSpacing: 1,
@@ -220,7 +236,7 @@ class _VolunteerApplicationStatusScreenState
                         const SizedBox(width: 9),
                         Expanded(
                           child: Text(
-                            _status.replaceAll('_', ' ').toUpperCase(),
+                            _applicationStatusLabel(),
                             style: const TextStyle(
                               color: appNavy,
                               fontSize: 15,
@@ -238,13 +254,14 @@ class _VolunteerApplicationStatusScreenState
                     ),
                     const Divider(height: 20),
                     Text(
-                      'Application reference: ${widget.application.applicationId}',
+                      appTextArgs('Application reference: {reference}',
+                          {'reference': widget.application.applicationId}),
                       style: const TextStyle(color: appMuted, fontSize: 11),
                     ),
                     if (_error != null) ...[
                       const SizedBox(height: 10),
                       Text(
-                        _error!,
+                        appText(_error!),
                         style: const TextStyle(
                           color: Color(0xFFC74747),
                           fontSize: 11,
@@ -262,7 +279,7 @@ class _VolunteerApplicationStatusScreenState
                     onPressed: _signUpAgain,
                     iconAlignment: IconAlignment.end,
                     icon: const Icon(Icons.arrow_forward_rounded, size: 19),
-                    label: const Text('Sign up again'),
+                    label: Text(appText('Sign up again')),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: appNavy,
                       foregroundColor: Colors.white,
@@ -279,7 +296,7 @@ class _VolunteerApplicationStatusScreenState
                     onPressed: _goToLogin,
                     iconAlignment: IconAlignment.end,
                     icon: const Icon(Icons.arrow_forward_rounded, size: 19),
-                    label: const Text('Go to log in'),
+                    label: Text(appText('Go to log in')),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: appNavy,
                       foregroundColor: Colors.white,

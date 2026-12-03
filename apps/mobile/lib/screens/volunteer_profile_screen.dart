@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../core/app_colors.dart';
+import '../core/app_language.dart';
 import '../core/api.dart';
 import '../core/request_submission.dart';
 import '../core/volunteer_auth_service.dart';
@@ -73,13 +74,19 @@ class _VolunteerProfileScreenState extends State<VolunteerProfileScreen> {
       if (!mounted) return;
       setState(() => _isLoggingOut = false);
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Could not log out. Please try again.')),
+        SnackBar(
+            content: Text(appText('Could not log out. Please try again.'))),
       );
     }
   }
 
   @override
-  Widget build(BuildContext context) => VolunteerSessionGuard(
+  Widget build(BuildContext context) => ValueListenableBuilder<AppLanguage>(
+        valueListenable: AppLanguageController.language,
+        builder: (context, language, child) => _buildScreen(context),
+      );
+
+  Widget _buildScreen(BuildContext context) => VolunteerSessionGuard(
         onUnauthorized: () => openVolunteerLogin(context),
         child: Scaffold(
           backgroundColor: appPaper,
@@ -87,9 +94,9 @@ class _VolunteerProfileScreenState extends State<VolunteerProfileScreen> {
             backgroundColor: appPaper,
             foregroundColor: appNavy,
             elevation: 0,
-            title: const Text(
-              'Volunteer profile',
-              style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+            title: Text(
+              appText('Volunteer profile'),
+              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
             ),
           ),
           body: RefreshIndicator(
@@ -125,10 +132,10 @@ class _VolunteerProfileScreenState extends State<VolunteerProfileScreen> {
                 ),
               ),
               const SizedBox(height: 5),
-              const Text(
-                'Verified volunteer',
+              Text(
+                appText('Verified volunteer'),
                 textAlign: TextAlign.center,
-                style: TextStyle(color: appMuted, fontSize: 13),
+                style: const TextStyle(color: appMuted, fontSize: 13),
               ),
               const SizedBox(height: 26),
               Container(
@@ -142,36 +149,36 @@ class _VolunteerProfileScreenState extends State<VolunteerProfileScreen> {
                   children: [
                     _ProfileDetail(
                       icon: Icons.person_outline_rounded,
-                      label: 'Full name',
+                      label: appText('Full name'),
                       value: _account.name,
                     ),
                     const Divider(height: 25),
                     _ProfileDetail(
                       icon: Icons.email_outlined,
-                      label: 'Email address',
+                      label: appText('Email address'),
                       value: _account.email,
                     ),
                     const Divider(height: 25),
                     _ProfileDetail(
                       icon: Icons.phone_outlined,
-                      label: 'Phone number',
+                      label: appText('Phone number'),
                       value: _account.phone.isEmpty
-                          ? 'Not provided'
+                          ? appText('Not provided')
                           : _account.phone,
                     ),
                     const Divider(height: 25),
                     _ProfileDetail(
                       icon: Icons.volunteer_activism_outlined,
-                      label: 'Volunteer roles',
-                      value: _account.roles.join(', '),
+                      label: appText('Volunteer roles'),
+                      value: _account.roles.map(appText).join(', '),
                     ),
                   ],
                 ),
               ),
               const SizedBox(height: 18),
-              const Text(
-                'Your impact',
-                style: TextStyle(
+              Text(
+                appText('Your impact'),
+                style: const TextStyle(
                     color: appNavy, fontSize: 18, fontWeight: FontWeight.w700),
               ),
               const SizedBox(height: 10),
@@ -182,23 +189,24 @@ class _VolunteerProfileScreenState extends State<VolunteerProfileScreen> {
                   child: CircularProgressIndicator(),
                 ))
               else if (_stats == null)
-                const Text('Volunteer stats are unavailable right now.',
-                    style: TextStyle(color: appMuted))
+                Text(appText('Volunteer stats are unavailable right now.'),
+                    style: const TextStyle(color: appMuted))
               else
                 Wrap(
                   spacing: 10,
                   runSpacing: 10,
                   children: [
                     _ImpactCard(
-                        label: 'Completed',
+                        label: appText('Completed'),
                         value: '${_stats!['completed'] ?? 0}'),
                     _ImpactCard(
-                        label: 'Active', value: '${_stats!['active'] ?? 0}'),
+                        label: appText('Active'),
+                        value: '${_stats!['active'] ?? 0}'),
                     _ImpactCard(
-                        label: 'Last 30 days',
+                        label: appText('Last 30 days'),
                         value: '${_stats!['completed_last_30_days'] ?? 0}'),
                     _ImpactCard(
-                        label: 'Disputed',
+                        label: appText('Disputed'),
                         value: '${_stats!['disputed'] ?? 0}'),
                   ],
                 ),
@@ -215,7 +223,8 @@ class _VolunteerProfileScreenState extends State<VolunteerProfileScreen> {
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
                       : const Icon(Icons.logout_rounded),
-                  label: Text(_isLoggingOut ? 'Logging out…' : 'Log out'),
+                  label: Text(appText(
+                      _isLoggingOut ? 'Logging out…' : 'Log out')),
                   style: OutlinedButton.styleFrom(
                     foregroundColor: const Color(0xFFB42318),
                     side: const BorderSide(color: Color(0xFFE5A6A2)),
@@ -303,12 +312,12 @@ class _ProfileDetail extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  label,
+                  appText(label),
                   style: const TextStyle(color: appMuted, fontSize: 11),
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  value.isEmpty ? 'Not provided' : value,
+                  value.isEmpty ? appText('Not provided') : value,
                   style: const TextStyle(
                     color: appNavy,
                     fontSize: 14,
@@ -347,25 +356,25 @@ class _VolunteerNavBar extends StatelessWidget {
               children: [
                 _NavItem(
                   icon: Icons.home_outlined,
-                  label: 'Home',
+                  label: appText('Home'),
                   selected: false,
                   onTap: onHome,
                 ),
                 _NavItem(
                   icon: Icons.map_outlined,
-                  label: 'Explore',
+                  label: appText('Explore'),
                   selected: false,
                   onTap: onExplore,
                 ),
                 _NavItem(
                   icon: Icons.inventory_2_outlined,
-                  label: 'Requests',
+                  label: appText('Requests'),
                   selected: false,
                   onTap: onRequests,
                 ),
                 _NavItem(
                   icon: Icons.person_outline_rounded,
-                  label: 'Profile',
+                  label: appText('Profile'),
                   selected: true,
                   onTap: () {},
                 ),

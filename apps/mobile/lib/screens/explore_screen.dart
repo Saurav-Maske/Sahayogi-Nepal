@@ -11,6 +11,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/api.dart';
 import '../core/app_home_navigation.dart';
+import '../core/app_language.dart';
 import '../core/app_colors.dart';
 import '../core/volunteer_auth_service.dart';
 import '../core/volunteer_session_guard.dart';
@@ -62,7 +63,6 @@ class _ExploreScreenState extends State<ExploreScreen>
                   1000;
           return request.copyWith(
             distanceKm: distanceKm,
-            quantity: '${distanceKm.toStringAsFixed(1)} km away',
           );
         })
         .where((request) => request.distanceKm! <= 100)
@@ -219,8 +219,8 @@ class _ExploreScreenState extends State<ExploreScreen>
       Api.getMapMarkers(),
       nearbyOffersFuture,
     ]);
-    final result = results[0] as ApiResult<List<Map<String, dynamic>>>;
-    final offersResult = results[1] as ApiResult<List<Map<String, dynamic>>>;
+    final result = results[0];
+    final offersResult = results[1];
     if (!mounted) return;
     if (!result.ok || result.data == null) {
       setState(() {
@@ -282,8 +282,8 @@ class _ExploreScreenState extends State<ExploreScreen>
             ? existing.status
             : request.status;
         groups[key] = existing.copyWith(
-          title: 'Multiple community requests',
-          kind: 'Multiple help requests',
+          titleOverride: 'Multiple community requests',
+          kindOverride: 'Multiple help requests',
           status: status,
           icon: null,
           isMultiple: true,
@@ -329,32 +329,10 @@ class _ExploreScreenState extends State<ExploreScreen>
       'pickup' => _RequestStatus.onTheWay,
       _ => _RequestStatus.needed,
     };
-    final kind = switch (kindCode) {
-      'healthcare_request' => 'Health worker support',
-      'transport_request' => 'Transport manpower',
-      'manpower_request' => 'Human manpower',
-      'donation_offer' => 'Community donation',
-      _ => itemTypes.length > 1
-          ? 'Multiple resource types'
-          : itemTypes.isEmpty
-              ? 'Community request'
-              : '${_itemTypeLabel(itemTypes.first)} only',
-    };
-    final title = kindCode == 'donation_offer'
-        ? 'Community resources offered'
-        : kindCode.endsWith('_request') && itemTypes.isEmpty
-            ? '$kind needed'
-            : itemTypes.length > 1
-                ? 'Multiple resource needs'
-                : itemTypes.isEmpty
-                    ? 'Community support needed'
-                    : '${_itemTypeLabel(itemTypes.first)} needed';
     return _ReliefRequest(
       position: LatLng(latitude, longitude),
-      title: title,
-      location: 'Approx. location',
-      quantity: 'within 100 km',
-      kind: kind,
+      kindCode: kindCode,
+      itemTypes: itemTypes,
       status: status,
       icon: _markerIcon(kindCode, itemTypes),
       isMultiple: itemTypes.length > 1,
@@ -363,15 +341,6 @@ class _ExploreScreenState extends State<ExploreScreen>
       joinOffers: joinOffers,
     );
   }
-
-  String _itemTypeLabel(String type) => switch (type) {
-        'food' => 'Food',
-        'drinking_water' => 'Drinking water',
-        'medical_supplies' => 'Medicine',
-        'cloth' => 'Clothing',
-        'temp_shelter' => 'Temporary shelter',
-        _ => type.replaceAll('_', ' '),
-      };
 
   IconData _markerIcon(String kind, List<String> itemTypes) {
     if (kind == 'healthcare_request' ||
@@ -445,7 +414,7 @@ class _ExploreScreenState extends State<ExploreScreen>
           _requestSummary(request),
           const SizedBox(height: 14),
           Text(
-            'Status: ${request.statusLabel}',
+            appTextArgs('Status: {status}', {'status': request.statusLabel}),
             style: TextStyle(
               color: request.statusColor,
               fontSize: 12,
@@ -453,14 +422,15 @@ class _ExploreScreenState extends State<ExploreScreen>
             ),
           ),
           const SizedBox(height: 10),
-          const Text(
-            'Live public map marker',
-            style: TextStyle(color: appMuted, fontSize: 12),
+          Text(
+            appText('Live public map marker'),
+            style: const TextStyle(color: appMuted, fontSize: 12),
           ),
           const SizedBox(height: 4),
-          const Text(
-            'The map uses an approximate location. Requester details are kept private.',
-            style: TextStyle(color: appNavy, fontSize: 14, height: 1.4),
+          Text(
+            appText(
+                'The map uses an approximate location. Requester details are kept private.'),
+            style: const TextStyle(color: appNavy, fontSize: 14, height: 1.4),
           ),
           const SizedBox(height: 18),
           if (request.joinOffers.isNotEmpty) ...[
@@ -475,7 +445,7 @@ class _ExploreScreenState extends State<ExploreScreen>
                       _joinOffer(offer);
                     },
                     icon: const Icon(Icons.volunteer_activism_outlined),
-                    label: const Text('Join now'),
+                    label: Text(appText('Join now')),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: appGold,
                       foregroundColor: appNavy,
@@ -518,7 +488,12 @@ class _ExploreScreenState extends State<ExploreScreen>
       );
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ValueListenableBuilder<AppLanguage>(
+        valueListenable: AppLanguageController.language,
+        builder: (context, language, child) => _buildScreen(context),
+      );
+
+  Widget _buildScreen(BuildContext context) {
     final screen = Scaffold(
       backgroundColor: appPaper,
       body: _canViewNearbyRequests
@@ -551,7 +526,7 @@ class _ExploreScreenState extends State<ExploreScreen>
                         ),
                         IconButton(
                           onPressed: _requestLocationAccess,
-                          tooltip: 'Find my location',
+                          tooltip: appText('Find my location'),
                           icon: const Icon(Icons.my_location_rounded,
                               color: appTeal),
                         ),
@@ -563,355 +538,377 @@ class _ExploreScreenState extends State<ExploreScreen>
                       onRefresh: _refreshExplore,
                       child: SingleChildScrollView(
                         physics: const AlwaysScrollableScrollPhysics(),
-                      padding: const EdgeInsets.fromLTRB(24, 0, 24, 18),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          const Padding(
-                            padding: EdgeInsets.only(bottom: 12),
-                            child: Text(
-                              'Explore relief map',
-                              style: TextStyle(
-                                color: appNavy,
-                                fontSize: 18,
-                                fontWeight: FontWeight.w700,
+                        padding: const EdgeInsets.fromLTRB(24, 0, 24, 18),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 12),
+                              child: Text(
+                                appText('Explore relief map'),
+                                style: const TextStyle(
+                                  color: appNavy,
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.w700,
+                                ),
                               ),
                             ),
-                          ),
-                          ClipRRect(
-                            borderRadius: BorderRadius.circular(18),
-                            child: SizedBox(
-                              height: 310,
-                              child: Stack(
-                                children: [
-                                  FlutterMap(
-                                    options: MapOptions(
-                                      initialCenter: _currentPosition == null
-                                          ? _defaultSampleAnchor
-                                          : LatLng(
-                                              _currentPosition!.latitude,
-                                              _currentPosition!.longitude,
-                                            ),
-                                      initialZoom: 13,
-                                      minZoom: 5,
-                                      maxZoom: 19,
-                                    ),
-                                    children: [
-                                      TileLayer(
-                                        urlTemplate:
-                                            'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                                        userAgentPackageName:
-                                            'np.sahayogi.sahayogi_mobile',
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(18),
+                              child: SizedBox(
+                                height: 310,
+                                child: Stack(
+                                  children: [
+                                    FlutterMap(
+                                      options: MapOptions(
+                                        initialCenter: _currentPosition == null
+                                            ? _defaultSampleAnchor
+                                            : LatLng(
+                                                _currentPosition!.latitude,
+                                                _currentPosition!.longitude,
+                                              ),
+                                        initialZoom: 13,
+                                        minZoom: 5,
                                         maxZoom: 19,
                                       ),
-                                      MarkerLayer(
-                                        markers: _nearbyRequests
-                                            .map(
-                                              (request) => Marker(
-                                                point: request.position,
-                                                width: 46,
-                                                height: 46,
-                                                child: GestureDetector(
-                                                  onTap: () =>
-                                                      _showRequestDetails(
-                                                          request),
-                                                  child: _RequestMapMarker(
-                                                    request: request,
-                                                  ),
-                                                ),
-                                              ),
-                                            )
-                                            .toList(),
-                                      ),
-                                      if (_locationAllowed)
-                                        const CurrentLocationLayer(
-                                          alignPositionOnUpdate:
-                                              AlignOnUpdate.always,
-                                          alignDirectionOnUpdate:
-                                              AlignOnUpdate.never,
+                                      children: [
+                                        TileLayer(
+                                          urlTemplate:
+                                              'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                                          userAgentPackageName:
+                                              'np.sahayogi.sahayogi_mobile',
+                                          maxZoom: 19,
                                         ),
-                                    ],
-                                  ),
-                                  Positioned(
-                                    top: 12,
-                                    right: 12,
-                                    child: DecoratedBox(
-                                      decoration: BoxDecoration(
-                                        color:
-                                            Colors.white.withValues(alpha: 0.8),
-                                        borderRadius: BorderRadius.circular(6),
-                                      ),
-                                      child: const Padding(
-                                        padding: EdgeInsets.symmetric(
-                                          horizontal: 7,
-                                          vertical: 4,
-                                        ),
-                                        child: Text(
-                                          'N ↑',
-                                          style: TextStyle(
-                                            color: appMuted,
-                                            fontSize: 11,
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                  Positioned(
-                                    left: 12,
-                                    bottom: 8,
-                                    child: DecoratedBox(
-                                      decoration: BoxDecoration(
-                                        color:
-                                            Colors.white.withValues(alpha: 0.8),
-                                        borderRadius: BorderRadius.circular(5),
-                                      ),
-                                      child: const Padding(
-                                        padding: EdgeInsets.symmetric(
-                                          horizontal: 7,
-                                          vertical: 4,
-                                        ),
-                                        child: Text(
-                                          'Community relief network · Sample map',
-                                          style: TextStyle(
-                                            color: appMuted,
-                                            fontSize: 9,
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                  Positioned(
-                                    right: 8,
-                                    bottom: 8,
-                                    child: DecoratedBox(
-                                      decoration: BoxDecoration(
-                                        color:
-                                            Colors.white.withValues(alpha: 0.9),
-                                        borderRadius: BorderRadius.circular(5),
-                                      ),
-                                      child: const Padding(
-                                        padding: EdgeInsets.symmetric(
-                                          horizontal: 7,
-                                          vertical: 4,
-                                        ),
-                                        child: Text(
-                                          '© OpenStreetMap',
-                                          style: TextStyle(
-                                            color: appNavy,
-                                            fontSize: 9,
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                  if (_checkingPermission || !_locationAllowed)
-                                    Positioned(
-                                      top: 10,
-                                      left: 10,
-                                      right: 68,
-                                      child: Material(
-                                        color: Colors.white
-                                            .withValues(alpha: 0.96),
-                                        borderRadius: BorderRadius.circular(12),
-                                        child: Padding(
-                                          padding: const EdgeInsets.symmetric(
-                                            horizontal: 10,
-                                            vertical: 8,
-                                          ),
-                                          child: Row(
-                                            children: [
-                                              if (_checkingPermission)
-                                                const SizedBox(
-                                                  width: 15,
-                                                  height: 15,
-                                                  child:
-                                                      CircularProgressIndicator(
-                                                    strokeWidth: 2,
-                                                  ),
-                                                )
-                                              else
-                                                const Icon(
-                                                  Icons.location_off_outlined,
-                                                  color: appTeal,
-                                                  size: 17,
-                                                ),
-                                              const SizedBox(width: 8),
-                                              Expanded(
-                                                child: Text(
-                                                  _checkingPermission
-                                                      ? 'Getting location…'
-                                                      : _locationServiceEnabled
-                                                          ? 'Enable location for your live dot'
-                                                          : 'Turn on location services for your live dot',
-                                                  style: const TextStyle(
-                                                    color: appNavy,
-                                                    fontSize: 10,
-                                                  ),
-                                                ),
-                                              ),
-                                              if (!_checkingPermission)
-                                                TextButton(
-                                                  onPressed: _locationServiceEnabled
-                                                      ? _permissionPermanentlyDenied
-                                                          ? _openLocationSettings
-                                                          : _requestLocationAccess
-                                                      : _openLocationSettings,
-                                                  style: TextButton.styleFrom(
-                                                    padding: const EdgeInsets
-                                                        .symmetric(
-                                                        horizontal: 6),
-                                                    minimumSize: Size.zero,
-                                                    tapTargetSize:
-                                                        MaterialTapTargetSize
-                                                            .shrinkWrap,
-                                                  ),
-                                                  child: Text(
-                                                    _locationServiceEnabled &&
-                                                            !_permissionPermanentlyDenied
-                                                        ? 'Allow'
-                                                        : 'Settings',
-                                                    style: const TextStyle(
-                                                      fontSize: 11,
-                                                      fontWeight:
-                                                          FontWeight.w700,
-                                                    ),
-                                                  ),
-                                                ),
-                                            ],
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                ],
-                              ),
-                            ),
-                          ),
-                          if (_canViewNearbyRequests) ...[
-                            const SizedBox(height: 12),
-                            const Wrap(
-                              spacing: 12,
-                              runSpacing: 6,
-                              children: [
-                                _MapLegendItem(
-                                  color: Color(0xFFE53935),
-                                  label: 'Currently needed',
-                                ),
-                                _MapLegendItem(
-                                  color: Color(0xFFF4BD32),
-                                  label: 'Recently picked up / help on way',
-                                ),
-                                _MapLegendItem(
-                                  color: Color(0xFF159B68),
-                                  label: 'Request closed',
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 12),
-                            Container(
-                              padding: const EdgeInsets.all(14),
-                              decoration: BoxDecoration(
-                                color: Colors.white,
-                                border:
-                                    Border.all(color: const Color(0xFFE0E6EC)),
-                                borderRadius: BorderRadius.circular(18),
-                              ),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: [
-                                  Row(
-                                    children: [
-                                      const Icon(
-                                        Icons.radar_rounded,
-                                        size: 17,
-                                        color: appTeal,
-                                      ),
-                                      const SizedBox(width: 7),
-                                      const Expanded(
-                                        child: Text(
-                                          'Nearby requests',
-                                          style: TextStyle(
-                                            color: appNavy,
-                                            fontSize: 15,
-                                            fontWeight: FontWeight.w700,
-                                          ),
-                                        ),
-                                      ),
-                                      Text(
-                                        '${_nearbyRequests.length} within 100 km',
-                                        style: const TextStyle(
-                                          color: appMuted,
-                                          fontSize: 10,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                  const SizedBox(height: 5),
-                                  Text(
-                                    _requestLoadError == null
-                                        ? 'Approved requests shared by the community.'
-                                        : 'Could not load live requests. Pull to refresh.',
-                                    style: const TextStyle(
-                                      color: appMuted,
-                                      fontSize: 11,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 10),
-                                  SizedBox(
-                                    height: 236,
-                                    child: _loadingRequests
-                                        ? const Center(
-                                            child: CircularProgressIndicator(),
-                                          )
-                                        : _nearbyRequests.isEmpty
-                                            ? Center(
-                                                child: Padding(
-                                                  padding:
-                                                      const EdgeInsets.all(16),
-                                                  child: Text(
-                                                    _currentPosition == null
-                                                        ? 'Allow location access to find requests within 100 km.'
-                                                        : _requestLoadError ??
-                                                            'There are no approved requests within 100 km of your location.',
-                                                    textAlign: TextAlign.center,
-                                                    style: const TextStyle(
-                                                      color: appMuted,
-                                                      fontSize: 12,
+                                        MarkerLayer(
+                                          markers: _nearbyRequests
+                                              .map(
+                                                (request) => Marker(
+                                                  point: request.position,
+                                                  width: 46,
+                                                  height: 46,
+                                                  child: GestureDetector(
+                                                    onTap: () =>
+                                                        _showRequestDetails(
+                                                            request),
+                                                    child: _RequestMapMarker(
+                                                      request: request,
                                                     ),
                                                   ),
                                                 ),
                                               )
-                                            : ListView.separated(
-                                                itemCount:
-                                                    _nearbyRequests.length,
-                                                separatorBuilder: (_, __) =>
-                                                    const Divider(height: 1),
-                                                itemBuilder: (context, index) {
-                                                  final request =
-                                                      _nearbyRequests[index];
-                                                  return InkWell(
-                                                    onTap: () =>
-                                                        _showRequestDetails(
-                                                            request),
-                                                    child: Padding(
+                                              .toList(),
+                                        ),
+                                        if (_locationAllowed)
+                                          const CurrentLocationLayer(
+                                            alignPositionOnUpdate:
+                                                AlignOnUpdate.always,
+                                            alignDirectionOnUpdate:
+                                                AlignOnUpdate.never,
+                                          ),
+                                      ],
+                                    ),
+                                    Positioned(
+                                      top: 12,
+                                      right: 12,
+                                      child: DecoratedBox(
+                                        decoration: BoxDecoration(
+                                          color: Colors.white
+                                              .withValues(alpha: 0.8),
+                                          borderRadius:
+                                              BorderRadius.circular(6),
+                                        ),
+                                        child: const Padding(
+                                          padding: EdgeInsets.symmetric(
+                                            horizontal: 7,
+                                            vertical: 4,
+                                          ),
+                                          child: Text(
+                                            'N ↑',
+                                            style: TextStyle(
+                                              color: appMuted,
+                                              fontSize: 11,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                    Positioned(
+                                      left: 12,
+                                      bottom: 8,
+                                      child: DecoratedBox(
+                                        decoration: BoxDecoration(
+                                          color: Colors.white
+                                              .withValues(alpha: 0.8),
+                                          borderRadius:
+                                              BorderRadius.circular(5),
+                                        ),
+                                        child: Padding(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 7,
+                                            vertical: 4,
+                                          ),
+                                          child: Text(
+                                            appText(
+                                                'Community relief network · Sample map'),
+                                            style: const TextStyle(
+                                              color: appMuted,
+                                              fontSize: 9,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                    Positioned(
+                                      right: 8,
+                                      bottom: 8,
+                                      child: DecoratedBox(
+                                        decoration: BoxDecoration(
+                                          color: Colors.white
+                                              .withValues(alpha: 0.9),
+                                          borderRadius:
+                                              BorderRadius.circular(5),
+                                        ),
+                                        child: const Padding(
+                                          padding: EdgeInsets.symmetric(
+                                            horizontal: 7,
+                                            vertical: 4,
+                                          ),
+                                          child: Text(
+                                            '© OpenStreetMap',
+                                            style: TextStyle(
+                                              color: appNavy,
+                                              fontSize: 9,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                    if (_checkingPermission ||
+                                        !_locationAllowed)
+                                      Positioned(
+                                        top: 10,
+                                        left: 10,
+                                        right: 68,
+                                        child: Material(
+                                          color: Colors.white
+                                              .withValues(alpha: 0.96),
+                                          borderRadius:
+                                              BorderRadius.circular(12),
+                                          child: Padding(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 10,
+                                              vertical: 8,
+                                            ),
+                                            child: Row(
+                                              children: [
+                                                if (_checkingPermission)
+                                                  const SizedBox(
+                                                    width: 15,
+                                                    height: 15,
+                                                    child:
+                                                        CircularProgressIndicator(
+                                                      strokeWidth: 2,
+                                                    ),
+                                                  )
+                                                else
+                                                  const Icon(
+                                                    Icons.location_off_outlined,
+                                                    color: appTeal,
+                                                    size: 17,
+                                                  ),
+                                                const SizedBox(width: 8),
+                                                Expanded(
+                                                  child: Text(
+                                                    _checkingPermission
+                                                        ? appText(
+                                                            'Getting location…')
+                                                        : _locationServiceEnabled
+                                                            ? appText(
+                                                                'Enable location for your live dot')
+                                                            : appText(
+                                                                'Turn on location services for your live dot'),
+                                                    style: const TextStyle(
+                                                      color: appNavy,
+                                                      fontSize: 10,
+                                                    ),
+                                                  ),
+                                                ),
+                                                if (!_checkingPermission)
+                                                  TextButton(
+                                                    onPressed: _locationServiceEnabled
+                                                        ? _permissionPermanentlyDenied
+                                                            ? _openLocationSettings
+                                                            : _requestLocationAccess
+                                                        : _openLocationSettings,
+                                                    style: TextButton.styleFrom(
                                                       padding: const EdgeInsets
                                                           .symmetric(
-                                                        vertical: 9,
-                                                      ),
-                                                      child: _requestSummary(
-                                                          request),
+                                                          horizontal: 6),
+                                                      minimumSize: Size.zero,
+                                                      tapTargetSize:
+                                                          MaterialTapTargetSize
+                                                              .shrinkWrap,
                                                     ),
-                                                  );
-                                                },
-                                              ),
+                                                    child: Text(
+                                                      _locationServiceEnabled &&
+                                                              !_permissionPermanentlyDenied
+                                                          ? appText('Allow')
+                                                          : appText('Settings'),
+                                                      style: const TextStyle(
+                                                        fontSize: 11,
+                                                        fontWeight:
+                                                            FontWeight.w700,
+                                                      ),
+                                                    ),
+                                                  ),
+                                              ],
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                            if (_canViewNearbyRequests) ...[
+                              const SizedBox(height: 12),
+                              Wrap(
+                                spacing: 12,
+                                runSpacing: 6,
+                                children: [
+                                  _MapLegendItem(
+                                    color: const Color(0xFFE53935),
+                                    label: appText('Currently needed'),
+                                  ),
+                                  _MapLegendItem(
+                                    color: const Color(0xFFF4BD32),
+                                    label: appText(
+                                        'Recently picked up / help on way'),
+                                  ),
+                                  _MapLegendItem(
+                                    color: const Color(0xFF159B68),
+                                    label: appText('Request closed'),
                                   ),
                                 ],
                               ),
-                            ),
+                              const SizedBox(height: 12),
+                              Container(
+                                padding: const EdgeInsets.all(14),
+                                decoration: BoxDecoration(
+                                  color: Colors.white,
+                                  border: Border.all(
+                                      color: const Color(0xFFE0E6EC)),
+                                  borderRadius: BorderRadius.circular(18),
+                                ),
+                                child: Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    Row(
+                                      children: [
+                                        const Icon(
+                                          Icons.radar_rounded,
+                                          size: 17,
+                                          color: appTeal,
+                                        ),
+                                        const SizedBox(width: 7),
+                                        Expanded(
+                                          child: Text(
+                                            appText('Nearby requests'),
+                                            style: const TextStyle(
+                                              color: appNavy,
+                                              fontSize: 15,
+                                              fontWeight: FontWeight.w700,
+                                            ),
+                                          ),
+                                        ),
+                                        Text(
+                                          appTextArgs('{count} within 100 km', {
+                                            'count': '${_nearbyRequests.length}'
+                                          }),
+                                          style: const TextStyle(
+                                            color: appMuted,
+                                            fontSize: 10,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    const SizedBox(height: 5),
+                                    Text(
+                                      _requestLoadError == null
+                                          ? appText(
+                                              'Approved requests shared by the community.')
+                                          : appText(
+                                              'Could not load live requests. Pull to refresh.'),
+                                      style: const TextStyle(
+                                        color: appMuted,
+                                        fontSize: 11,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 10),
+                                    SizedBox(
+                                      height: 236,
+                                      child: _loadingRequests
+                                          ? const Center(
+                                              child:
+                                                  CircularProgressIndicator(),
+                                            )
+                                          : _nearbyRequests.isEmpty
+                                              ? Center(
+                                                  child: Padding(
+                                                    padding:
+                                                        const EdgeInsets.all(
+                                                            16),
+                                                    child: Text(
+                                                      _currentPosition == null
+                                                          ? appText(
+                                                              'Allow location access to find requests within 100 km.')
+                                                          : appText(
+                                                              _requestLoadError ??
+                                                                  'There are no approved requests within 100 km of your location.'),
+                                                      textAlign:
+                                                          TextAlign.center,
+                                                      style: const TextStyle(
+                                                        color: appMuted,
+                                                        fontSize: 12,
+                                                      ),
+                                                    ),
+                                                  ),
+                                                )
+                                              : ListView.separated(
+                                                  itemCount:
+                                                      _nearbyRequests.length,
+                                                  separatorBuilder: (_, __) =>
+                                                      const Divider(height: 1),
+                                                  itemBuilder:
+                                                      (context, index) {
+                                                    final request =
+                                                        _nearbyRequests[index];
+                                                    return InkWell(
+                                                      onTap: () =>
+                                                          _showRequestDetails(
+                                                              request),
+                                                      child: Padding(
+                                                        padding:
+                                                            const EdgeInsets
+                                                                .symmetric(
+                                                          vertical: 9,
+                                                        ),
+                                                        child: _requestSummary(
+                                                            request),
+                                                      ),
+                                                    );
+                                                  },
+                                                ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
                           ],
-                        ],
+                        ),
                       ),
                     ),
-                  ),
                   ),
                 ],
               ),
@@ -946,7 +943,7 @@ class _ExploreScreenState extends State<ExploreScreen>
                 children: [
                   IconButton(
                     onPressed: () => Navigator.of(context).maybePop(),
-                    tooltip: 'Back',
+                    tooltip: appText('Back'),
                     icon: const Icon(Icons.arrow_back_rounded, color: appNavy),
                   ),
                   Expanded(
@@ -965,7 +962,7 @@ class _ExploreScreenState extends State<ExploreScreen>
                   ),
                   IconButton(
                     onPressed: _requestLocationAccess,
-                    tooltip: 'Find my location',
+                    tooltip: appText('Find my location'),
                     icon: const Icon(Icons.my_location_rounded, color: appTeal),
                   ),
                 ],
@@ -976,178 +973,191 @@ class _ExploreScreenState extends State<ExploreScreen>
                 onRefresh: _refreshExplore,
                 child: SingleChildScrollView(
                   physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    const Text(
-                      'Explore relief map',
-                      style: TextStyle(
-                        color: appNavy,
-                        fontSize: 18,
-                        fontWeight: FontWeight.w700,
-                      ),
-                  ),
-                    const SizedBox(height: 12),
-                    SizedBox(
-                      height: (MediaQuery.sizeOf(context).height * 0.62)
-                          .clamp(360.0, 540.0)
-                          .toDouble(),
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(20),
-                        child: Stack(
-                          children: [
-                            FlutterMap(
-                              options: MapOptions(
-                                initialCenter: _currentPosition == null
-                                    ? _defaultSampleAnchor
-                                    : LatLng(
-                                        _currentPosition!.latitude,
-                                        _currentPosition!.longitude,
-                                      ),
-                                initialZoom: 13,
-                                minZoom: 5,
-                                maxZoom: 19,
-                              ),
-                              children: [
-                                TileLayer(
-                                  urlTemplate:
-                                      'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                                  userAgentPackageName:
-                                      'np.sahayogi.sahayogi_mobile',
-                                  maxZoom: 19,
-                                ),
-                                MarkerLayer(
-                                  markers: _nearbyRequests
-                                      .map(
-                                        (request) => Marker(
-                                          point: request.position,
-                                          width: 46,
-                                          height: 46,
-                                          child: GestureDetector(
-                                            onTap: () =>
-                                                _showRequestDetails(request),
-                                            child: _RequestMapMarker(
-                                              request: request,
-                                            ),
-                                          ),
-                                        ),
-                                      )
-                                      .toList(),
-                                ),
-                                if (_locationAllowed)
-                                  const CurrentLocationLayer(
-                                    alignPositionOnUpdate: AlignOnUpdate.always,
-                                    alignDirectionOnUpdate: AlignOnUpdate.never,
-                                  ),
-                              ],
-                            ),
-                            if (_checkingPermission || !_locationAllowed)
-                              Positioned(
-                                left: 10,
-                                right: 10,
-                                top: 10,
-                                child: Material(
-                                  color: Colors.white.withValues(alpha: 0.96),
-                                  borderRadius: BorderRadius.circular(12),
-                                  child: Padding(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 12,
-                                      vertical: 8,
-                                    ),
-                                    child: Row(
-                                      children: [
-                                        if (_checkingPermission)
-                                          const SizedBox(
-                                            width: 16,
-                                            height: 16,
-                                            child: CircularProgressIndicator(
-                                              strokeWidth: 2,
-                                            ),
-                                          )
-                                        else
-                                          const Icon(
-                                            Icons.location_off_outlined,
-                                            color: appTeal,
-                                            size: 18,
-                                          ),
-                                        const SizedBox(width: 8),
-                                        Expanded(
-                                          child: Text(
-                                            _checkingPermission
-                                                ? 'Getting your location…'
-                                                : 'Enable location to show your live position',
-                                            style: const TextStyle(
-                                              color: appNavy,
-                                              fontSize: 11,
-                                            ),
-                                          ),
-                                        ),
-                                        if (!_checkingPermission)
-                                          TextButton(
-                                            onPressed: _locationServiceEnabled
-                                                ? _permissionPermanentlyDenied
-                                                    ? _openLocationSettings
-                                                    : _requestLocationAccess
-                                                : _openLocationSettings,
-                                            child: Text(
-                                              _permissionPermanentlyDenied
-                                                  ? 'Settings'
-                                                  : 'Allow',
-                                            ),
-                                          ),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            const Positioned(
-                              right: 8,
-                              bottom: 8,
-                              child: DecoratedBox(
-                                decoration: BoxDecoration(
-                                  color: Colors.white,
-                                  borderRadius:
-                                      BorderRadius.all(Radius.circular(5)),
-                                ),
-                                child: Padding(
-                                  padding: EdgeInsets.symmetric(
-                                    horizontal: 7,
-                                    vertical: 4,
-                                  ),
-                                  child: Text(
-                                    '© OpenStreetMap',
-                                    style: TextStyle(
-                                      color: appNavy,
-                                      fontSize: 9,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ],
+                  padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(
+                        appText('Explore relief map'),
+                        style: const TextStyle(
+                          color: appNavy,
+                          fontSize: 18,
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
-                    ),
-                  ],
+                      const SizedBox(height: 12),
+                      SizedBox(
+                        height: (MediaQuery.sizeOf(context).height * 0.62)
+                            .clamp(360.0, 540.0)
+                            .toDouble(),
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(20),
+                          child: Stack(
+                            children: [
+                              FlutterMap(
+                                options: MapOptions(
+                                  initialCenter: _currentPosition == null
+                                      ? _defaultSampleAnchor
+                                      : LatLng(
+                                          _currentPosition!.latitude,
+                                          _currentPosition!.longitude,
+                                        ),
+                                  initialZoom: 13,
+                                  minZoom: 5,
+                                  maxZoom: 19,
+                                ),
+                                children: [
+                                  TileLayer(
+                                    urlTemplate:
+                                        'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                                    userAgentPackageName:
+                                        'np.sahayogi.sahayogi_mobile',
+                                    maxZoom: 19,
+                                  ),
+                                  MarkerLayer(
+                                    markers: _nearbyRequests
+                                        .map(
+                                          (request) => Marker(
+                                            point: request.position,
+                                            width: 46,
+                                            height: 46,
+                                            child: GestureDetector(
+                                              onTap: () =>
+                                                  _showRequestDetails(request),
+                                              child: _RequestMapMarker(
+                                                request: request,
+                                              ),
+                                            ),
+                                          ),
+                                        )
+                                        .toList(),
+                                  ),
+                                  if (_locationAllowed)
+                                    const CurrentLocationLayer(
+                                      alignPositionOnUpdate:
+                                          AlignOnUpdate.always,
+                                      alignDirectionOnUpdate:
+                                          AlignOnUpdate.never,
+                                    ),
+                                ],
+                              ),
+                              if (_checkingPermission || !_locationAllowed)
+                                Positioned(
+                                  left: 10,
+                                  right: 10,
+                                  top: 10,
+                                  child: Material(
+                                    color: Colors.white.withValues(alpha: 0.96),
+                                    borderRadius: BorderRadius.circular(12),
+                                    child: Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 12,
+                                        vertical: 8,
+                                      ),
+                                      child: Row(
+                                        children: [
+                                          if (_checkingPermission)
+                                            const SizedBox(
+                                              width: 16,
+                                              height: 16,
+                                              child: CircularProgressIndicator(
+                                                strokeWidth: 2,
+                                              ),
+                                            )
+                                          else
+                                            const Icon(
+                                              Icons.location_off_outlined,
+                                              color: appTeal,
+                                              size: 18,
+                                            ),
+                                          const SizedBox(width: 8),
+                                          Expanded(
+                                            child: Text(
+                                              _checkingPermission
+                                                  ? appText(
+                                                      'Getting your location…')
+                                                  : appText(
+                                                      'Enable location to show your live position'),
+                                              style: const TextStyle(
+                                                color: appNavy,
+                                                fontSize: 11,
+                                              ),
+                                            ),
+                                          ),
+                                          if (!_checkingPermission)
+                                            TextButton(
+                                              onPressed: _locationServiceEnabled
+                                                  ? _permissionPermanentlyDenied
+                                                      ? _openLocationSettings
+                                                      : _requestLocationAccess
+                                                  : _openLocationSettings,
+                                              child: Text(
+                                                _permissionPermanentlyDenied
+                                                    ? appText('Settings')
+                                                    : appText('Allow'),
+                                              ),
+                                            ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              const Positioned(
+                                right: 8,
+                                bottom: 8,
+                                child: DecoratedBox(
+                                  decoration: BoxDecoration(
+                                    color: Colors.white,
+                                    borderRadius:
+                                        BorderRadius.all(Radius.circular(5)),
+                                  ),
+                                  child: Padding(
+                                    padding: EdgeInsets.symmetric(
+                                      horizontal: 7,
+                                      vertical: 4,
+                                    ),
+                                    child: Text(
+                                      '© OpenStreetMap',
+                                      style: TextStyle(
+                                        color: appNavy,
+                                        fontSize: 9,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
-            ),
             ),
           ],
         ),
       );
 }
 
+String _itemTypeLabel(String type) => switch (type) {
+      'food' => appText('Food'),
+      'drinking_water' => appText('Drinking water'),
+      'medical_supplies' => appText('Medicine'),
+      'cloth' => appText('Clothing'),
+      'temp_shelter' => appText('Temporary shelter'),
+      _ => type.replaceAll('_', ' '),
+    };
+
 class _ReliefRequest {
   const _ReliefRequest({
     required this.position,
-    required this.title,
-    required this.location,
-    required this.quantity,
-    required this.kind,
-    this.icon,
     required this.status,
+    this.kindCode = '',
+    this.itemTypes = const [],
+    this.titleOverride,
+    this.kindOverride,
+    this.icon,
     this.isMultiple = false,
     this.key = '',
     this.distanceKm,
@@ -1155,10 +1165,10 @@ class _ReliefRequest {
   });
 
   final LatLng position;
-  final String title;
-  final String location;
-  final String quantity;
-  final String kind;
+  final String kindCode;
+  final List<String> itemTypes;
+  final String? titleOverride;
+  final String? kindOverride;
   final IconData? icon;
   final _RequestStatus status;
   final bool isMultiple;
@@ -1166,10 +1176,49 @@ class _ReliefRequest {
   final double? distanceKm;
   final List<Map<String, dynamic>> joinOffers;
 
+  String get kind {
+    if (kindOverride != null) return appText(kindOverride!);
+    return switch (kindCode) {
+      'healthcare_request' => appText('Health worker support'),
+      'transport_request' => appText('Transport manpower'),
+      'manpower_request' => appText('Human manpower'),
+      'donation_offer' => appText('Community donation'),
+      _ => itemTypes.length > 1
+          ? appText('Multiple resource types')
+          : itemTypes.isEmpty
+              ? appText('Community request')
+              : appTextArgs('{label} only', {
+                  'label': _itemTypeLabel(itemTypes.first),
+                }),
+    };
+  }
+
+  String get title {
+    if (titleOverride != null) return appText(titleOverride!);
+    if (kindCode == 'donation_offer') {
+      return appText('Community resources offered');
+    }
+    if (kindCode.endsWith('_request') && itemTypes.isEmpty) {
+      return appTextArgs('{label} needed', {'label': kind});
+    }
+    if (itemTypes.length > 1) return appText('Multiple resource needs');
+    if (itemTypes.isEmpty) return appText('Community support needed');
+    return appTextArgs('{label} needed', {
+      'label': _itemTypeLabel(itemTypes.first),
+    });
+  }
+
+  String get location => appText('Approx. location');
+
+  String get quantity => distanceKm == null
+      ? appText('within 100 km')
+      : appTextArgs('{distance} km away', {
+          'distance': distanceKm!.toStringAsFixed(1),
+        });
+
   _ReliefRequest copyWith({
-    String? title,
-    String? quantity,
-    String? kind,
+    String? titleOverride,
+    String? kindOverride,
     IconData? icon,
     _RequestStatus? status,
     bool? isMultiple,
@@ -1178,10 +1227,10 @@ class _ReliefRequest {
   }) =>
       _ReliefRequest(
         position: position,
-        title: title ?? this.title,
-        location: location,
-        quantity: quantity ?? this.quantity,
-        kind: kind ?? this.kind,
+        kindCode: kindCode,
+        itemTypes: itemTypes,
+        titleOverride: titleOverride ?? this.titleOverride,
+        kindOverride: kindOverride ?? this.kindOverride,
         icon: icon ?? this.icon,
         status: status ?? this.status,
         isMultiple: isMultiple ?? this.isMultiple,
@@ -1191,16 +1240,16 @@ class _ReliefRequest {
       );
 
   Color get statusColor =>
-      status == _RequestStatus.onTheWay && kind == 'Community donation'
+      status == _RequestStatus.onTheWay && kindCode == 'donation_offer'
           ? const Color(0xFF2878B5)
           : status.color;
 
   String get statusLabel => switch (status) {
-        _RequestStatus.needed => 'Currently needed',
-        _RequestStatus.onTheWay => kind == 'Community donation'
-            ? 'Donation picked up'
-            : 'Help on the way',
-        _RequestStatus.closed => 'Request closed',
+        _RequestStatus.needed => appText('Currently needed'),
+        _RequestStatus.onTheWay => kindCode == 'donation_offer'
+            ? appText('Donation picked up')
+            : appText('Help on the way'),
+        _RequestStatus.closed => appText('Request closed'),
       };
 }
 
@@ -1294,22 +1343,24 @@ class _ExploreNavigationBar extends StatelessWidget {
               children: [
                 _ExploreNavigationItem(
                   icon: Icons.home_outlined,
-                  label: 'Home',
+                  label: appText('Home'),
                   onTap: onHome,
                 ),
-                const _ExploreNavigationItem(
+                _ExploreNavigationItem(
                   icon: Icons.map_outlined,
-                  label: 'Explore',
+                  label: appText('Explore'),
                   selected: true,
                 ),
                 _ExploreNavigationItem(
                   icon: Icons.inventory_2_outlined,
-                  label: 'Requests',
+                  label: appText('Requests'),
                   onTap: onRequests,
                 ),
                 _ExploreNavigationItem(
                   icon: Icons.person_outline_rounded,
-                  label: VolunteerAuthService.hasSession ? 'Profile' : 'Join',
+                  label: VolunteerAuthService.hasSession
+                      ? appText('Profile')
+                      : appText('Join'),
                   onTap: onProfile,
                 ),
               ],

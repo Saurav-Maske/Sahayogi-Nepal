@@ -5,6 +5,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/app_colors.dart';
+import '../core/app_language.dart';
 
 class LocationPickerScreen extends StatefulWidget {
   const LocationPickerScreen({
@@ -87,20 +88,25 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) => ValueListenableBuilder<AppLanguage>(
+        valueListenable: AppLanguageController.language,
+        builder: (context, language, child) => _buildScreen(context),
+      );
+
+  Widget _buildScreen(BuildContext context) => Scaffold(
         backgroundColor: appPaper,
         appBar: AppBar(
           backgroundColor: appPaper,
           foregroundColor: appNavy,
           elevation: 0,
-          title: const Text(
-            'Choose location',
-            style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+          title: Text(
+            appText('Choose location'),
+            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
           ),
           actions: [
             IconButton(
               onPressed: _requestLocationAccess,
-              tooltip: 'Use current location',
+              tooltip: appText('Use current location'),
               icon: const Icon(Icons.my_location_rounded, color: appTeal),
             ),
           ],
@@ -147,7 +153,7 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
             Positioned(
               top: 12,
               right: 12,
-              child: _mapBadge('© OpenStreetMap contributors'),
+              child: _mapBadge(appText('© OpenStreetMap contributors')),
             ),
             if (_checkingPermission || !_locationAllowed)
               Positioned(
@@ -167,10 +173,10 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
                         Expanded(
                           child: Text(
                             _checkingPermission
-                                ? 'Getting your live location…'
+                                ? appText('Getting your live location…')
                                 : _locationServiceEnabled
-                                    ? 'Enable location to start from your current position'
-                                    : 'Turn on location services or tap the map to choose manually',
+                                    ? appText('Enable location to start from your current position')
+                                    : appText('Turn on location services or tap the map to choose manually'),
                             style: const TextStyle(
                               color: appNavy,
                               fontSize: 12,
@@ -186,8 +192,8 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
                             child: Text(
                               _locationServiceEnabled &&
                                       !_permissionPermanentlyDenied
-                                  ? 'Allow'
-                                  : 'Settings',
+                                  ? appText('Allow')
+                                  : appText('Settings'),
                             ),
                           ),
                       ],
@@ -219,8 +225,8 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
                     children: [
                       Text(
                         _selectedLocation == null
-                            ? 'Tap the map to choose a location'
-                            : 'Selected location',
+                            ? appText('Tap the map to choose a location')
+                            : appText('Selected location'),
                         style: const TextStyle(
                           color: appNavy,
                           fontSize: 14,
@@ -248,7 +254,7 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
                                   Navigator.of(context).pop(_selectedLocation),
                           iconAlignment: IconAlignment.end,
                           icon: const Icon(Icons.check_rounded),
-                          label: const Text('Use this location'),
+                          label: Text(appText('Use this location')),
                           style: FilledButton.styleFrom(
                             backgroundColor: appNavy,
                             foregroundColor: Colors.white,
@@ -343,12 +349,12 @@ class LiveLocationMapPreview extends StatelessWidget {
                   bottom: 8,
                   child: _mapBadge(
                     selectedLocation != null
-                        ? 'Location selected · Tap to change'
+                        ? appText('Location selected · Tap to change')
                         : locationAllowed
-                            ? 'Live location · Tap to choose on map'
+                            ? appText('Live location · Tap to choose on map')
                             : locationServiceEnabled
-                                ? 'Allow location · Tap to choose on map'
-                                : 'Turn on location · Tap to choose on map',
+                                ? appText('Allow location · Tap to choose on map')
+                                : appText('Turn on location · Tap to choose on map'),
                   ),
                 ),
               ],

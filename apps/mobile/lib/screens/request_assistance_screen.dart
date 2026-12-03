@@ -166,7 +166,7 @@ class _RequestAssistanceScreenState extends State<RequestAssistanceScreen> {
             Padding(
               padding: const EdgeInsets.only(bottom: 8),
               child: Text(
-                title,
+                appText(title),
                 style: const TextStyle(
                   color: appNavy,
                   fontSize: 18,
@@ -191,9 +191,9 @@ class _RequestAssistanceScreenState extends State<RequestAssistanceScreen> {
     if (selected != null && mounted) onSelected(selected);
   }
 
-  String? _validatePositiveInteger(String? value, String fieldName) {
+  String? _validatePositiveInteger(String? value, String messageKey) {
     final number = int.tryParse(value?.trim() ?? '');
-    if (number == null || number < 1) return 'Enter a valid $fieldName';
+    if (number == null || number < 1) return appText(messageKey);
     return null;
   }
 
@@ -228,10 +228,10 @@ class _RequestAssistanceScreenState extends State<RequestAssistanceScreen> {
     if (!fieldsValid || !typesValid || !locationValid) return;
     if (_assistanceTypes.length != 1) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
+        SnackBar(
+          content: Text(appText(
             'The current API supports one assistance type per request. Select one type to continue.',
-          ),
+          )),
         ),
       );
       return;
@@ -264,237 +264,245 @@ class _RequestAssistanceScreenState extends State<RequestAssistanceScreen> {
 
   @override
   Widget build(BuildContext context) => ValueListenableBuilder<AppLanguage>(
-        valueListenable: AppLanguageController.language,
-        builder: (context, language, child) => Scaffold(
-        backgroundColor: appPaper,
-        body: SafeArea(
-          bottom: false,
-          child: Form(
-            key: _formKey,
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(24, 12, 24, 20),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
+      valueListenable: AppLanguageController.language,
+      builder: (context, language, child) => Scaffold(
+            backgroundColor: appPaper,
+            body: SafeArea(
+              bottom: false,
+              child: Form(
+                key: _formKey,
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(24, 12, 24, 20),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      IconButton(
-                        onPressed: () => Navigator.of(context).pop(),
-                        tooltip: 'Back',
-                        icon: const Icon(Icons.arrow_back_rounded),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          appText('Request assistance'),
-                          style: const TextStyle(
-                            color: appNavy,
-                            fontSize: 18,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ),
-                      const AppLanguageToggle(),
-                      const Icon(
-                        Icons.verified_user_outlined,
-                        color: appTeal,
-                        size: 20,
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 24),
-                  Text(
-                    appText('What kind of human\nassistance do you need?'),
-                    style: TextStyle(
-                      color: appNavy,
-                      fontSize: 24,
-                      height: 1.2,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                  const SizedBox(height: 24),
-                  FormAssistantButton(
-                    formType: 'health',
-                    prompt: appText('Describe the assistance needed in English, नेपाली, or both.'),
-                    onApply: _applyFormSuggestions,
-                  ),
-                  const SizedBox(height: 20),
-                  _fieldLabel('Contact number'),
-                  const SizedBox(height: 8),
-                  _textField(
-                    controller: _contactController,
-                    hint: '+977 9841 234 567',
-                    keyboardType: TextInputType.phone,
-                    validator: validateNepalPhone,
-                  ),
-                  const SizedBox(height: 16),
-                  _fieldLabel('Requester name'),
-                  const SizedBox(height: 8),
-                  _textField(
-                    controller: _requesterNameController,
-                    hint: 'Your full name',
-                    validator: validateRequesterName,
-                  ),
-                  const SizedBox(height: 26),
-                  ...List.generate(
-                    _assistanceTypes.length,
-                    (index) => Padding(
-                      padding: EdgeInsets.only(
-                        bottom: index == _assistanceTypes.length - 1 ? 0 : 18,
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                      Row(
                         children: [
-                          Row(
-                            children: [
-                              Expanded(
-                                child: _fieldLabel('Human Assistance type'),
-                              ),
-                              if (_assistanceTypes.length > 1)
-                                IconButton(
-                                  onPressed: () => _removeAssistanceType(index),
-                                  visualDensity: VisualDensity.compact,
-                                  tooltip: 'Remove assistance type',
-                                  icon: const Icon(
-                                    Icons.remove_circle_outline_rounded,
-                                    color: appMuted,
-                                    size: 19,
-                                  ),
-                                ),
-                            ],
+                          IconButton(
+                            onPressed: () => Navigator.of(context).pop(),
+                            tooltip: appText('Back'),
+                            icon: const Icon(Icons.arrow_back_rounded),
                           ),
-                          const SizedBox(height: 8),
-                          _choiceField(
-                            value: _assistanceTypes[index] ?? 'Select a type',
-                            error: _typeErrors[index],
-                            onTap: () => _chooseValue(
-                              title: 'Human Assistance type',
-                              values: _assistanceOptions,
-                              selectedValue: _assistanceTypes[index] ?? '',
-                              onSelected: (value) => setState(() {
-                                _assistanceTypes[index] = value;
-                                _typeErrors[index] = false;
-                              }),
-                            ),
-                          ),
-                          if (_typeErrors[index]) ...[
-                            const SizedBox(height: 6),
-                            Text(
-                              appText('Choose an assistance type.'),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              appText('Request assistance'),
                               style: const TextStyle(
-                                color: Colors.redAccent,
-                                fontSize: 11,
+                                color: appNavy,
+                                fontSize: 18,
+                                fontWeight: FontWeight.w700,
                               ),
                             ),
-                          ],
-                          const SizedBox(height: 18),
-                          _fieldLabel('Required Number'),
-                          const SizedBox(height: 8),
-                          _textField(
-                            controller: _numberControllers[index],
-                            hint: 'e.g. 8',
-                            keyboardType: TextInputType.number,
-                            validator: (value) =>
-                                _validatePositiveInteger(value, 'number'),
+                          ),
+                          const AppLanguageToggle(),
+                          const Icon(
+                            Icons.verified_user_outlined,
+                            color: appTeal,
+                            size: 20,
                           ),
                         ],
                       ),
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: TextButton.icon(
-                      onPressed: _addAssistanceType,
-                      style: TextButton.styleFrom(
-                        foregroundColor: appTeal,
-                        padding: EdgeInsets.zero,
-                        minimumSize: const Size(0, 36),
-                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      ),
-                      icon: const Icon(Icons.add_rounded, size: 20),
-                      label: Text(
-                        appText('Add another assistance type'),
-                        style: const TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
+                      const SizedBox(height: 24),
+                      Text(
+                        appText('What kind of human\nassistance do you need?'),
+                        style: TextStyle(
+                          color: appNavy,
+                          fontSize: 24,
+                          height: 1.2,
+                          fontWeight: FontWeight.w800,
                         ),
                       ),
-                    ),
+                      const SizedBox(height: 24),
+                      FormAssistantButton(
+                        formType: 'health',
+                        prompt: appText(
+                            'Describe the assistance needed in English, नेपाली, or both.'),
+                        onApply: _applyFormSuggestions,
+                      ),
+                      const SizedBox(height: 20),
+                      _fieldLabel('Contact number'),
+                      const SizedBox(height: 8),
+                      _textField(
+                        controller: _contactController,
+                        hint: '+977 9841 234 567',
+                        keyboardType: TextInputType.phone,
+                        validator: validateNepalPhone,
+                      ),
+                      const SizedBox(height: 16),
+                      _fieldLabel('Requester name'),
+                      const SizedBox(height: 8),
+                      _textField(
+                        controller: _requesterNameController,
+                        hint: 'Your full name',
+                        validator: validateRequesterName,
+                      ),
+                      const SizedBox(height: 26),
+                      ...List.generate(
+                        _assistanceTypes.length,
+                        (index) => Padding(
+                          padding: EdgeInsets.only(
+                            bottom:
+                                index == _assistanceTypes.length - 1 ? 0 : 18,
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: _fieldLabel('Human Assistance type'),
+                                  ),
+                                  if (_assistanceTypes.length > 1)
+                                    IconButton(
+                                      onPressed: () =>
+                                          _removeAssistanceType(index),
+                                      visualDensity: VisualDensity.compact,
+                                      tooltip:
+                                          appText('Remove assistance type'),
+                                      icon: const Icon(
+                                        Icons.remove_circle_outline_rounded,
+                                        color: appMuted,
+                                        size: 19,
+                                      ),
+                                    ),
+                                ],
+                              ),
+                              const SizedBox(height: 8),
+                              _choiceField(
+                                value:
+                                    _assistanceTypes[index] ?? 'Select a type',
+                                error: _typeErrors[index],
+                                onTap: () => _chooseValue(
+                                  title: 'Human Assistance type',
+                                  values: _assistanceOptions,
+                                  selectedValue: _assistanceTypes[index] ?? '',
+                                  onSelected: (value) => setState(() {
+                                    _assistanceTypes[index] = value;
+                                    _typeErrors[index] = false;
+                                  }),
+                                ),
+                              ),
+                              if (_typeErrors[index]) ...[
+                                const SizedBox(height: 6),
+                                Text(
+                                  appText('Choose an assistance type.'),
+                                  style: const TextStyle(
+                                    color: Colors.redAccent,
+                                    fontSize: 11,
+                                  ),
+                                ),
+                              ],
+                              const SizedBox(height: 18),
+                              _fieldLabel('Required Number'),
+                              const SizedBox(height: 8),
+                              _textField(
+                                controller: _numberControllers[index],
+                                hint: 'e.g. 8',
+                                keyboardType: TextInputType.number,
+                                validator: (value) => _validatePositiveInteger(
+                                    value, 'Enter a valid number'),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: TextButton.icon(
+                          onPressed: _addAssistanceType,
+                          style: TextButton.styleFrom(
+                            foregroundColor: appTeal,
+                            padding: EdgeInsets.zero,
+                            minimumSize: const Size(0, 36),
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          ),
+                          icon: const Icon(Icons.add_rounded, size: 20),
+                          label: Text(
+                            appText('Add another assistance type'),
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 18),
+                      Text(
+                        appText(
+                            'Food · Drinking Water · Medicine\nClothing · Temporary Shelter'),
+                        style: const TextStyle(
+                          color: appMuted,
+                          fontSize: 12,
+                          height: 1.5,
+                        ),
+                      ),
+                      const SizedBox(height: 22),
+                      Text(
+                        appText('Where is help needed?'),
+                        style: const TextStyle(
+                          color: appNavy,
+                          fontSize: 18,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 18),
+                      LiveLocationMapPreview(
+                        locationAllowed: _locationAllowed,
+                        locationServiceEnabled: _locationServiceEnabled,
+                        currentLocation: _currentLocation,
+                        selectedLocation: _location,
+                        onTap: _chooseLocationOnMap,
+                      ),
+                      const SizedBox(height: 18),
+                      _choiceField(
+                        value: _location == null
+                            ? 'Choose location on map'
+                            : '${_location!.latitude.toStringAsFixed(5)}, ${_location!.longitude.toStringAsFixed(5)}',
+                        error: _locationError,
+                        leading: const Icon(
+                          Icons.location_on_outlined,
+                          color: appTeal,
+                          size: 20,
+                        ),
+                        onTap: _chooseLocationOnMap,
+                      ),
+                      if (_locationError) ...[
+                        const SizedBox(height: 6),
+                        Text(
+                          appText('Choose a location for the request.'),
+                          style: const TextStyle(
+                              color: Colors.redAccent, fontSize: 11),
+                        ),
+                      ],
+                      const SizedBox(height: 18),
+                      _fieldLabel('Estimated number of affected people'),
+                      const SizedBox(height: 8),
+                      _textField(
+                        controller: _affectedPeopleController,
+                        hint: 'e.g. 8 people',
+                        keyboardType: TextInputType.number,
+                        validator: (value) => _validatePositiveInteger(
+                            value, 'Enter a valid number of people'),
+                      ),
+                      const SizedBox(height: 24),
+                      SizedBox(
+                        width: double.infinity,
+                        height: 52,
+                        child: FilledButton(
+                          onPressed: _isSubmitting ? null : _submitRequest,
+                          child: Text(appText(_isSubmitting
+                              ? 'Submitting…'
+                              : 'Submit request')),
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 18),
-                  Text(
-                    appText('Food · Drinking Water · Medicine\nClothing · Temporary Shelter'),
-                    style: const TextStyle(
-                      color: appMuted,
-                      fontSize: 12,
-                      height: 1.5,
-                    ),
-                  ),
-                  const SizedBox(height: 22),
-                  Text(
-                    appText('Where is help needed?'),
-                    style: const TextStyle(
-                      color: appNavy,
-                      fontSize: 18,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  const SizedBox(height: 18),
-                  LiveLocationMapPreview(
-                    locationAllowed: _locationAllowed,
-                    locationServiceEnabled: _locationServiceEnabled,
-                    currentLocation: _currentLocation,
-                    selectedLocation: _location,
-                    onTap: _chooseLocationOnMap,
-                  ),
-                  const SizedBox(height: 18),
-                  _choiceField(
-                    value: _location == null
-                        ? 'Choose location on map'
-                        : '${_location!.latitude.toStringAsFixed(5)}, ${_location!.longitude.toStringAsFixed(5)}',
-                    error: _locationError,
-                    leading: const Icon(
-                      Icons.location_on_outlined,
-                      color: appTeal,
-                      size: 20,
-                    ),
-                    onTap: _chooseLocationOnMap,
-                  ),
-                  if (_locationError) ...[
-                    const SizedBox(height: 6),
-                    Text(
-                      appText('Choose a location for the request.'),
-                      style: const TextStyle(color: Colors.redAccent, fontSize: 11),
-                    ),
-                  ],
-                  const SizedBox(height: 18),
-                  _fieldLabel('Estimated number of affected people'),
-                  const SizedBox(height: 8),
-                  _textField(
-                    controller: _affectedPeopleController,
-                    hint: 'e.g. 8 people',
-                    keyboardType: TextInputType.number,
-                    validator: (value) =>
-                        _validatePositiveInteger(value, 'number of people'),
-                  ),
-                  const SizedBox(height: 24),
-                  SizedBox(
-                    width: double.infinity,
-                    height: 52,
-                    child: FilledButton(
-                      onPressed: _isSubmitting ? null : _submitRequest,
-                      child: Text(appText(
-                          _isSubmitting ? 'Submitting…' : 'Submit request')),
-                    ),
-                  ),
-                ],
+                ),
               ),
             ),
-          ),
-        ),
-        bottomNavigationBar: _assistanceNavigationBar(context),
-      ));
+            bottomNavigationBar: _assistanceNavigationBar(context),
+          ));
 
   Widget _fieldLabel(String text) => Text(
         appText(text),
@@ -630,7 +638,8 @@ Widget _assistanceNavigationBar(BuildContext context) => Container(
               ),
               _AssistanceNavigationItem(
                 icon: Icons.person_outline_rounded,
-                label: appText(VolunteerAuthService.hasSession ? 'Profile' : 'Join'),
+                label: appText(
+                    VolunteerAuthService.hasSession ? 'Profile' : 'Join'),
                 selected: false,
                 onTap: () => openVolunteerLogin(context),
               ),
