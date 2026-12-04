@@ -302,7 +302,7 @@ class _DonateResourcesScreenState extends State<DonateResourcesScreen> {
                       const SizedBox(height: 24),
                       Text(
                         appText('What can you share?'),
-                        style: TextStyle(
+                        style: const TextStyle(
                           color: appNavy,
                           fontSize: 24,
                           height: 1.2,

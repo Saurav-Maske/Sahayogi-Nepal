@@ -89,6 +89,9 @@ verify_jwt = false
 # send-push is called by the database (pg_net) with a shared secret in x-push-secret, not by users.
 [functions.send-push]
 verify_jwt = false
+# push is the Database Webhook target for INSERT on public.notifications. withSupabase({ auth: 'secret' }) checks the project secret key itself.
+[functions.push]
+verify_jwt = false
 
 # Role-aware API over the RPCs. Each route checks the caller (admin / signed-in user / none) and forwards the caller's JWT to Postgres.
 [functions.admin-api]

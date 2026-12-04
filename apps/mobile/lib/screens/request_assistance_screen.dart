@@ -305,7 +305,7 @@ class _RequestAssistanceScreenState extends State<RequestAssistanceScreen> {
                       const SizedBox(height: 24),
                       Text(
                         appText('What kind of human\nassistance do you need?'),
-                        style: TextStyle(
+                        style: const TextStyle(
                           color: appNavy,
                           fontSize: 24,
                           height: 1.2,

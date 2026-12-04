@@ -1,5 +1,5 @@
-import { createClient } from "npm:@supabase/supabase-js@2";
-import { GoogleAuth } from "npm:google-auth-library@9";
+import { withSupabase } from "npm:@supabase/server@1";
+import { JWT } from "npm:google-auth-library@9";
 
 interface Notification {
   id: string
@@ -15,6 +15,14 @@ interface WebhookPayload {
   table: string
   record: Notification
   schema: 'public'
+}
+
+interface SendResult {
+  id: string
+  ok: boolean
+  dead: boolean
+  status: number
+  code: string | null
 }
 
 const APP_NAME = 'Sahayogi Nepal'
@@ -61,8 +69,8 @@ export default {
     const accessToken = await getAccessToken(serviceAccount.client_email, serviceAccount.private_key)
     const url = `https://fcm.googleapis.com/v1/projects/${serviceAccount.project_id}/messages:send`
 
-    const results = await Promise.all(
-      tokens.map(async (t: { id: string; token: string }) => {
+    const results: SendResult[] = await Promise.all(
+      tokens.map(async (t: { id: string; token: string }): Promise<SendResult> => {
         const res = await fetch(url, {
           method: 'POST',
           headers: {
@@ -78,7 +86,7 @@ export default {
             },
           }),
         })
-        if (res.ok) return { id: t.id, ok: true, dead: false, status: res.status, code: null as string | null }
+        if (res.ok) return { id: t.id, ok: true, dead: false, status: res.status, code: null }
 
         const body = await res.json().catch(() => ({}))
         const code: string | null =

@@ -311,7 +311,7 @@ class _RequestHelpScreenState extends State<RequestHelpScreen> {
                       const SizedBox(height: 18),
                       Text(
                         appText('Tell us what you need.'),
-                        style: TextStyle(
+                        style: const TextStyle(
                           color: appNavy,
                           fontSize: 24,
                           height: 1.2,
