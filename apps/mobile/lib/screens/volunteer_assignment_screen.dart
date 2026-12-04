@@ -10,6 +10,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/api.dart';
 import '../core/app_colors.dart';
+import '../core/app_language.dart';
 import '../core/volunteer_session_guard.dart';
 import 'volunteer_login_screen.dart';
 
@@ -73,9 +74,8 @@ class _VolunteerAssignmentScreenState extends State<VolunteerAssignmentScreen> {
 
   Future<void> _loadPreviewRoute() async {
     final activeLegIndex = _isMine ? _activeRouteLegIndex : null;
-    final destination = activeLegIndex == null
-        ? _previewDestination
-        : _activeRouteDestination;
+    final destination =
+        activeLegIndex == null ? _previewDestination : _activeRouteDestination;
     if (destination == null) {
       if (mounted) {
         setState(() => _routeError = 'The route location is unavailable.');
@@ -93,7 +93,8 @@ class _VolunteerAssignmentScreenState extends State<VolunteerAssignmentScreen> {
     try {
       if (!await Geolocator.isLocationServiceEnabled()) {
         if (mounted) {
-          setState(() => _routeError = 'Turn on location services to load the route.');
+          setState(() =>
+              _routeError = 'Turn on location services to load the route.');
         }
         return;
       }
@@ -101,7 +102,8 @@ class _VolunteerAssignmentScreenState extends State<VolunteerAssignmentScreen> {
       if (permission == LocationPermission.denied ||
           permission == LocationPermission.deniedForever) {
         if (mounted) {
-          setState(() => _routeError = 'Allow location access to load the route.');
+          setState(
+              () => _routeError = 'Allow location access to load the route.');
         }
         return;
       }
@@ -217,7 +219,8 @@ class _VolunteerAssignmentScreenState extends State<VolunteerAssignmentScreen> {
     if (!result.ok || result.data == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(result.errorMessage ?? 'Could not accept this task.'),
+          content: Text(
+              appText(result.errorMessage ?? 'Could not accept this task.')),
         ),
       );
       return;
@@ -230,7 +233,7 @@ class _VolunteerAssignmentScreenState extends State<VolunteerAssignmentScreen> {
     );
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Task accepted.')),
+      SnackBar(content: Text(appText('Task accepted.'))),
     );
     if (mounted) Navigator.of(context).pop(true);
   }
@@ -330,7 +333,8 @@ class _VolunteerAssignmentScreenState extends State<VolunteerAssignmentScreen> {
     if (!result.ok) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-            content: Text(result.errorMessage ?? 'Could not update task.')),
+            content:
+                Text(appText(result.errorMessage ?? 'Could not update task.'))),
       );
       return;
     }
@@ -341,7 +345,7 @@ class _VolunteerAssignmentScreenState extends State<VolunteerAssignmentScreen> {
     final code = _otpController.text.trim();
     if (code.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Enter the code from the requester.')),
+        SnackBar(content: Text(appText('Enter the code from the requester.'))),
       );
       return;
     }
@@ -364,28 +368,28 @@ class _VolunteerAssignmentScreenState extends State<VolunteerAssignmentScreen> {
         final accepted = await showDialog<bool>(
           context: context,
           builder: (context) => AlertDialog(
-            title: const Text('Pickup quantities changed'),
+            title: Text(appText('Pickup quantities changed')),
             content: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                    'The donor updated the quantities. Confirm these items before pickup.'),
+                Text(appText(
+                    'The donor updated the quantities. Confirm these items before pickup.')),
                 const SizedBox(height: 10),
                 ...changedItems.map((item) => Padding(
                       padding: const EdgeInsets.only(bottom: 4),
                       child: Text(
-                          '${item['qty']} ${item['unit'] ?? 'kits'} · ${item['item_type'] ?? 'item'}'),
+                          '${item['qty']} ${appText('${item['unit'] ?? 'kits'}')} · ${appText('${item['item_type'] ?? 'Item'}')}'),
                     )),
               ],
             ),
             actions: [
               TextButton(
                   onPressed: () => Navigator.pop(context, false),
-                  child: const Text('Review later')),
+                  child: Text(appText('Review later'))),
               FilledButton(
                   onPressed: () => Navigator.pop(context, true),
-                  child: const Text('Confirm quantities')),
+                  child: Text(appText('Confirm quantities'))),
             ],
           ),
         );
@@ -394,6 +398,7 @@ class _VolunteerAssignmentScreenState extends State<VolunteerAssignmentScreen> {
           return;
         }
       }
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(_otpErrorMessage(
@@ -413,13 +418,14 @@ class _VolunteerAssignmentScreenState extends State<VolunteerAssignmentScreen> {
           {String? fallback}) =>
       switch (reason) {
         'invalid_otp' => attemptsLeft is num
-            ? 'That code is incorrect. $attemptsLeft attempts remain.'
-            : 'That code is incorrect. Try again.',
-        'otp_locked' => 'This code is locked. Ask for a new code.',
-        'otp_expired' => 'This code expired. Ask for a new code.',
-        'otp_used' => 'This code has already been used.',
-        'otp_not_issued' => 'The code has not been issued yet.',
-        _ => fallback ?? 'The code could not be verified.',
+            ? appTextArgs('That code is incorrect. {attempts} attempts remain.',
+                {'attempts': '$attemptsLeft'})
+            : appText('That code is incorrect. Try again.'),
+        'otp_locked' => appText('This code is locked. Ask for a new code.'),
+        'otp_expired' => appText('This code expired. Ask for a new code.'),
+        'otp_used' => appText('This code has already been used.'),
+        'otp_not_issued' => appText('The code has not been issued yet.'),
+        _ => appText(fallback ?? 'The code could not be verified.'),
       };
 
   Widget _progressActions(String state) {
@@ -482,9 +488,9 @@ class _VolunteerAssignmentScreenState extends State<VolunteerAssignmentScreen> {
           TextField(
             controller: _otpController,
             keyboardType: TextInputType.number,
-            decoration: const InputDecoration(
-              labelText: 'Verification code',
-              border: OutlineInputBorder(),
+            decoration: InputDecoration(
+              labelText: appText('Verification code'),
+              border: const OutlineInputBorder(),
             ),
           ),
           const SizedBox(height: 10),
@@ -497,7 +503,7 @@ class _VolunteerAssignmentScreenState extends State<VolunteerAssignmentScreen> {
         child: TextButton.icon(
           onPressed: _claiming ? null : _reportIssue,
           icon: const Icon(Icons.flag_outlined),
-          label: const Text('Report a problem with these items'),
+          label: Text(appText('Report a problem with these items')),
           style: TextButton.styleFrom(foregroundColor: const Color(0xFFB42318)),
         ),
       );
@@ -509,24 +515,24 @@ class _VolunteerAssignmentScreenState extends State<VolunteerAssignmentScreen> {
       context: context,
       builder: (dialogContext) => StatefulBuilder(
         builder: (dialogContext, setDialogState) => AlertDialog(
-          title: const Text('Report an issue'),
+          title: Text(appText('Report an issue')),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               DropdownButtonFormField<String>(
-                value: selectedType,
-                decoration: const InputDecoration(
-                  labelText: 'Issue type',
-                  border: OutlineInputBorder(),
+                initialValue: selectedType,
+                decoration: InputDecoration(
+                  labelText: appText('Issue type'),
+                  border: const OutlineInputBorder(),
                 ),
-                items: const [
+                items: [
                   DropdownMenuItem(
                     value: 'items_mismatch',
-                    child: Text('Items do not match'),
+                    child: Text(appText('Items do not match')),
                   ),
                   DropdownMenuItem(
                     value: 'pickup_refused',
-                    child: Text('Pickup cannot be completed'),
+                    child: Text(appText('Pickup cannot be completed')),
                   ),
                 ],
                 onChanged: (value) {
@@ -538,9 +544,9 @@ class _VolunteerAssignmentScreenState extends State<VolunteerAssignmentScreen> {
                 controller: controller,
                 minLines: 2,
                 maxLines: 4,
-                decoration: const InputDecoration(
-                  labelText: 'Describe the issue',
-                  border: OutlineInputBorder(),
+                decoration: InputDecoration(
+                  labelText: appText('Describe the issue'),
+                  border: const OutlineInputBorder(),
                 ),
               ),
             ],
@@ -548,13 +554,13 @@ class _VolunteerAssignmentScreenState extends State<VolunteerAssignmentScreen> {
           actions: [
             TextButton(
                 onPressed: () => Navigator.pop(dialogContext),
-                child: const Text('Cancel')),
+                child: Text(appText('Cancel'))),
             FilledButton(
                 onPressed: () => Navigator.pop(dialogContext, {
                       'type': selectedType,
                       'note': controller.text.trim(),
                     }),
-                child: const Text('Send report')),
+                child: Text(appText('Send report'))),
           ],
         ),
       ),
@@ -564,8 +570,9 @@ class _VolunteerAssignmentScreenState extends State<VolunteerAssignmentScreen> {
     final note = issue['note'] ?? '';
     if (note.length < 2 || note.length > 500) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-            content: Text('Describe the issue in 2 to 500 characters.')),
+        SnackBar(
+            content:
+                Text(appText('Describe the issue in 2 to 500 characters.'))),
       );
       return;
     }
@@ -580,15 +587,15 @@ class _VolunteerAssignmentScreenState extends State<VolunteerAssignmentScreen> {
     if (!result.ok) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-            content:
-                Text(result.errorMessage ?? 'Could not report the issue.')),
+            content: Text(
+                appText(result.errorMessage ?? 'Could not report the issue.'))),
       );
       return;
     }
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-          content:
-              Text('Issue reported. This task is back in the offer queue.')),
+      SnackBar(
+          content: Text(appText(
+              'Issue reported. This task is back in the offer queue.'))),
     );
     Navigator.of(context).pop(true);
   }
@@ -607,7 +614,7 @@ class _VolunteerAssignmentScreenState extends State<VolunteerAssignmentScreen> {
                   dimension: 18,
                   child: CircularProgressIndicator(strokeWidth: 2),
                 )
-              : Text(label),
+              : Text(appText(label)),
         ),
       );
 
@@ -650,8 +657,14 @@ class _VolunteerAssignmentScreenState extends State<VolunteerAssignmentScreen> {
   bool get _isMine => _assignment['is_mine'] == true;
 
   @override
-  Widget build(BuildContext context) {
-    final district = '${_assignment['district'] ?? 'Nearby community'}';
+  Widget build(BuildContext context) => ValueListenableBuilder<AppLanguage>(
+        valueListenable: AppLanguageController.language,
+        builder: (context, language, child) => _buildScreen(context),
+      );
+
+  Widget _buildScreen(BuildContext context) {
+    final district =
+        '${_assignment['district'] ?? appText('Nearby community')}';
     final state = '${_assignment['state'] ?? 'offered'}';
     final type = '${_assignment['assignment_type'] ?? 'volunteer'}';
     final requester = _assignment['requester'] is Map
@@ -663,7 +676,6 @@ class _VolunteerAssignmentScreenState extends State<VolunteerAssignmentScreen> {
         : !_isMine && previewDestination != null
             ? [previewDestination]
             : const <LatLng>[];
-    final title = _title(type);
     final quantities = _items
         .map((item) {
           final qty = item['qty'] ?? item['approved_qty'] ?? '';
@@ -678,11 +690,16 @@ class _VolunteerAssignmentScreenState extends State<VolunteerAssignmentScreen> {
     final urgency = '${_assignment['urgency'] ?? ''}'.replaceAll('_', ' ');
     final requestDetails = <String>[
       if (requestKind.isNotEmpty)
-        'Request type: ${requestKind.replaceAll('_', ' ')}',
+        appTextArgs(
+            'Request type: {type}', {'type': requestKind.replaceAll('_', ' ')}),
       if (assignmentType.isNotEmpty)
-        'Volunteer task: ${assignmentType.replaceAll('_', ' ')}',
-      if (urgency.isNotEmpty) 'Urgency: $urgency',
-      if (quantities.isNotEmpty) 'Approved items: ${quantities.join(' · ')}',
+        appTextArgs('Volunteer task: {task}',
+            {'task': assignmentType.replaceAll('_', ' ')}),
+      if (urgency.isNotEmpty)
+        appTextArgs('Urgency: {urgency}', {'urgency': urgency}),
+      if (quantities.isNotEmpty)
+        appTextArgs(
+            'Approved items: {items}', {'items': quantities.join(' · ')}),
     ].join('\n');
 
     return VolunteerSessionGuard(
@@ -693,7 +710,8 @@ class _VolunteerAssignmentScreenState extends State<VolunteerAssignmentScreen> {
           backgroundColor: appPaper,
           foregroundColor: appNavy,
           elevation: 0,
-          title: Text(_isMine ? 'Assigned task' : 'Volunteer opportunity'),
+          title: Text(
+              appText(_isMine ? 'Assigned task' : 'Volunteer opportunity')),
         ),
         body: SafeArea(
           child: _loading && _assignment.isEmpty
@@ -702,71 +720,31 @@ class _VolunteerAssignmentScreenState extends State<VolunteerAssignmentScreen> {
                   onRefresh: _refresh,
                   child: ListView(
                     physics: const AlwaysScrollableScrollPhysics(),
-                  padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
-                  children: [
-                    if (_error != null)
-                      _InfoBox(
-                        text: _error!,
-                        color: const Color(0xFFFFF7DF),
-                      ),
-                    _InfoBox(
-                      text:
-                          '${_isMine ? _stateLabel(state) : 'Open'} · $district',
-                      color: const Color(0xFFE8F0F4),
-                    ),
-                    const SizedBox(height: 20),
-                    Text(
-                      _headline(type),
-                      style: const TextStyle(
-                        color: appNavy,
-                        fontSize: 27,
-                        height: 1.15,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    const SizedBox(height: 18),
-                    const Text(
-                      'Request details',
-                      style: TextStyle(
-                        color: appNavy,
-                        fontSize: 18,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    _InfoBox(
-                      text: requestDetails,
-                      color: Colors.white,
-                      border: true,
-                    ),
-                    const SizedBox(height: 10),
-                    _InfoBox(
-                      text: 'Reference: ${_assignment['public_ref'] ?? ''}',
-                      color: Colors.white,
-                      border: true,
-                    ),
-                    if (_isMine && requester.isNotEmpty) ...[
-                      const SizedBox(height: 14),
+                    padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
+                    children: [
+                      if (_error != null)
+                        _InfoBox(
+                          text: _error!,
+                          color: const Color(0xFFFFF7DF),
+                        ),
                       _InfoBox(
                         text:
-                            'Requester: ${requester['name'] ?? 'Community member'}\n${requester['phone'] ?? 'Phone not provided'}',
-                        color: Colors.white,
-                        border: true,
+                            '${_isMine ? _stateLabel(state) : appText('Open')} · $district',
+                        color: const Color(0xFFE8F0F4),
                       ),
-                    ],
-                    if (routePoints.isNotEmpty ||
-                        (_isMine && _activeRouteLegIndex != null)) ...[
+                      const SizedBox(height: 20),
+                      Text(
+                        _headline(type),
+                        style: const TextStyle(
+                          color: appNavy,
+                          fontSize: 27,
+                          height: 1.15,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
                       const SizedBox(height: 18),
                       Text(
-                        _isMine
-                            ? state == 'en_route_to_pickup'
-                                ? _isDelivery
-                                    ? 'Route to hub'
-                                    : 'Route to donor'
-                                : _isDelivery
-                                    ? 'Route to requested destination'
-                                    : 'Route to hub'
-                            : 'Destination route preview',
+                        appText('Request details'),
                         style: TextStyle(
                           color: appNavy,
                           fontSize: 18,
@@ -774,142 +752,185 @@ class _VolunteerAssignmentScreenState extends State<VolunteerAssignmentScreen> {
                         ),
                       ),
                       const SizedBox(height: 10),
-                      if (_loadingPreviewRoute)
-                        const Padding(
-                          padding: EdgeInsets.only(bottom: 8),
-                          child: LinearProgressIndicator(),
+                      _InfoBox(
+                        text: requestDetails,
+                        color: Colors.white,
+                        border: true,
+                      ),
+                      const SizedBox(height: 10),
+                      _InfoBox(
+                        text: appTextArgs('Reference: {reference}', {
+                          'reference': '${_assignment['public_ref'] ?? ''}'
+                        }),
+                        color: Colors.white,
+                        border: true,
+                      ),
+                      if (_isMine && requester.isNotEmpty) ...[
+                        const SizedBox(height: 14),
+                        _InfoBox(
+                          text: appTextArgs(
+                            'Requester: {name}\n{phone}',
+                            {
+                              'name':
+                                  '${requester['name'] ?? appText('Community member')}',
+                              'phone':
+                                  '${requester['phone'] ?? appText('Phone not provided')}',
+                            },
+                          ),
+                          color: Colors.white,
+                          border: true,
                         ),
-                      if (routePoints.isNotEmpty)
-                        SizedBox(
-                          height: 220,
-                          child: ClipRRect(
-                          borderRadius: BorderRadius.circular(18),
-                          child: FlutterMap(
-                            mapController: _mapController,
-                            options: MapOptions(
-                              initialCenter: routePoints.first,
-                              initialZoom: 11,
-                              initialCameraFit: routePoints.length > 1
-                                  ? CameraFit.coordinates(
-                                      coordinates: routePoints,
-                                      padding: const EdgeInsets.all(45),
-                                    )
-                                  : null,
-                            ),
-                            children: [
-                              TileLayer(
-                                urlTemplate:
-                                    'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                                userAgentPackageName:
-                                    'np.sahayogi.sahayogi_mobile',
-                              ),
-                              if (routePoints.length > 1)
-                                PolylineLayer(
-                                  polylines: [
-                                    Polyline(
-                                      points: routePoints,
-                                      color: appTeal,
-                                      strokeWidth: 4,
-                                    ),
-                                  ],
+                      ],
+                      if (routePoints.isNotEmpty ||
+                          (_isMine && _activeRouteLegIndex != null)) ...[
+                        const SizedBox(height: 18),
+                        Text(
+                          appText(_isMine
+                              ? state == 'en_route_to_pickup'
+                                  ? _isDelivery
+                                      ? 'Route to hub'
+                                      : 'Route to donor'
+                                  : _isDelivery
+                                      ? 'Route to requested destination'
+                                      : 'Route to hub'
+                              : 'Destination route preview'),
+                          style: TextStyle(
+                            color: appNavy,
+                            fontSize: 18,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        if (_loadingPreviewRoute)
+                          const Padding(
+                            padding: EdgeInsets.only(bottom: 8),
+                            child: LinearProgressIndicator(),
+                          ),
+                        if (routePoints.isNotEmpty)
+                          SizedBox(
+                            height: 220,
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(18),
+                              child: FlutterMap(
+                                mapController: _mapController,
+                                options: MapOptions(
+                                  initialCenter: routePoints.first,
+                                  initialZoom: 11,
+                                  initialCameraFit: routePoints.length > 1
+                                      ? CameraFit.coordinates(
+                                          coordinates: routePoints,
+                                          padding: const EdgeInsets.all(45),
+                                        )
+                                      : null,
                                 ),
-                              const CurrentLocationLayer(),
-                              MarkerLayer(
-                                markers: [
-                                  Marker(
-                                    point: routePoints.last,
-                                    width: 38,
-                                    height: 38,
-                                    child: const Icon(
-                                      Icons.location_on_rounded,
-                                      color: appNavy,
-                                      size: 34,
+                                children: [
+                                  TileLayer(
+                                    urlTemplate:
+                                        'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                                    userAgentPackageName:
+                                        'np.sahayogi.sahayogi_mobile',
+                                  ),
+                                  if (routePoints.length > 1)
+                                    PolylineLayer(
+                                      polylines: [
+                                        Polyline(
+                                          points: routePoints,
+                                          color: appTeal,
+                                          strokeWidth: 4,
+                                        ),
+                                      ],
                                     ),
+                                  const CurrentLocationLayer(),
+                                  MarkerLayer(
+                                    markers: [
+                                      Marker(
+                                        point: routePoints.last,
+                                        width: 38,
+                                        height: 38,
+                                        child: const Icon(
+                                          Icons.location_on_rounded,
+                                          color: appNavy,
+                                          size: 34,
+                                        ),
+                                      ),
+                                    ],
                                   ),
                                 ],
                               ),
-                            ],
+                            ),
+                          )
+                        else
+                          _InfoBox(
+                            text: appText(_loadingPreviewRoute
+                                ? 'Loading the next route from the server…'
+                                : _routeError ??
+                                    'Route preview is unavailable. Pull down to try again.'),
+                            color: const Color(0xFFE8F0F4),
                           ),
-                          ),
-                        )
-                      else
-                        _InfoBox(
-                          text: _loadingPreviewRoute
-                              ? 'Loading the next route from the server…'
-                              : _routeError ??
-                                  'Route preview is unavailable. Pull down to try again.',
-                          color: const Color(0xFFE8F0F4),
+                      ] else if (!_isMine) ...[
+                        const SizedBox(height: 10),
+                        Text(
+                          appText(
+                              'Destination location is unavailable for this request.'),
+                          style: const TextStyle(color: appMuted, fontSize: 12),
                         ),
-                    ] else if (!_isMine) ...[
-                      const SizedBox(height: 10),
-                      Text(
-                        'Destination location is unavailable for this request.',
-                        style: const TextStyle(color: appMuted, fontSize: 12),
-                      ),
+                      ],
+                      const SizedBox(height: 22),
+                      if (!_isMine && state == 'offered')
+                        SizedBox(
+                          height: 52,
+                          child: ElevatedButton.icon(
+                            onPressed: _claiming ? null : _claim,
+                            icon: _claiming
+                                ? const SizedBox.square(
+                                    dimension: 18,
+                                    child: CircularProgressIndicator(
+                                        strokeWidth: 2),
+                                  )
+                                : const Icon(Icons.check_rounded),
+                            label: Text(_claiming
+                                ? appText('Joining…')
+                                : appText('Join now')),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: appGold,
+                              foregroundColor: appNavy,
+                            ),
+                          ),
+                        ),
+                      if (_isMine && state != 'delivered')
+                        _progressActions(state),
                     ],
-                    const SizedBox(height: 22),
-                    if (!_isMine && state == 'offered')
-                      SizedBox(
-                        height: 52,
-                        child: ElevatedButton.icon(
-                          onPressed: _claiming ? null : _claim,
-                          icon: _claiming
-                              ? const SizedBox.square(
-                                  dimension: 18,
-                                  child:
-                                      CircularProgressIndicator(strokeWidth: 2),
-                                )
-                              : const Icon(Icons.check_rounded),
-                          label: Text(_claiming ? 'Joining…' : 'Join now'),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: appGold,
-                            foregroundColor: appNavy,
-                          ),
-                        ),
-                      ),
-                    if (_isMine && state != 'delivered')
-                      _progressActions(state),
-                  ],
+                  ),
                 ),
-              ),
         ),
       ),
     );
   }
 
-  String _typeLabel(String type) => switch (type) {
+  String _typeLabel(String type) => appText(switch (type) {
         'food' => 'food supplies',
         'drinking_water' => 'drinking water',
         'medical_supplies' => 'medical supplies',
         'temp_shelter' => 'temporary shelter',
         'cloth' => 'clothing',
         _ => type.replaceAll('_', ' '),
-      };
+      });
 
-  String _title(String type) => switch (type) {
-        'delivery' => 'Resource delivery',
-        'pickup' => 'Donation pickup',
-        'healthcare' => 'Health worker support',
-        'transport' => 'Transport support',
-        'manpower' => 'Community manpower',
-        _ => 'Volunteer assignment',
-      };
-
-  String _headline(String type) => switch (type) {
+  String _headline(String type) => appText(switch (type) {
         'delivery' || 'pickup' => 'A little help.\nA big difference.',
         'healthcare' => 'Care that reaches\nthose who need it.',
         'transport' => 'Help move support\nwhere it matters.',
         _ => 'A little warmth.\nA big difference.',
-      };
+      });
 
-  String _stateLabel(String state) => switch (state) {
+  String _stateLabel(String state) => appText(switch (state) {
         'accepted' => 'Accepted',
         'en_route_to_pickup' => 'On the way to pickup',
         'picked_up' => 'Picked up',
         'en_route_to_destination' => 'On the way to delivery',
         'delivered' => 'Delivered',
         _ => state.replaceAll('_', ' '),
-      };
+      });
 }
 
 class _InfoBox extends StatelessWidget {
@@ -929,7 +950,7 @@ class _InfoBox extends StatelessWidget {
           border: border ? Border.all(color: const Color(0xFFE0E6EC)) : null,
         ),
         child: Text(
-          text,
+          appText(text),
           style: const TextStyle(
             color: appNavy,
             fontSize: 14,

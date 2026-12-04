@@ -166,7 +166,7 @@ class _DonateResourcesScreenState extends State<DonateResourcesScreen> {
             Padding(
               padding: const EdgeInsets.only(bottom: 8),
               child: Text(
-                title,
+                appText(title),
                 style: const TextStyle(
                   color: appNavy,
                   fontSize: 18,
@@ -261,245 +261,251 @@ class _DonateResourcesScreenState extends State<DonateResourcesScreen> {
 
   @override
   Widget build(BuildContext context) => ValueListenableBuilder<AppLanguage>(
-        valueListenable: AppLanguageController.language,
-        builder: (context, language, child) => Scaffold(
-        backgroundColor: appPaper,
-        body: SafeArea(
-          bottom: false,
-          child: Form(
-            key: _formKey,
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(24, 12, 24, 20),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
+      valueListenable: AppLanguageController.language,
+      builder: (context, language, child) => Scaffold(
+            backgroundColor: appPaper,
+            body: SafeArea(
+              bottom: false,
+              child: Form(
+                key: _formKey,
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(24, 12, 24, 20),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      IconButton(
-                        onPressed: () => Navigator.of(context).pop(),
-                        tooltip: 'Back',
-                        icon: const Icon(Icons.arrow_back_rounded),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          appText('Donate resources'),
-                          style: const TextStyle(
-                            color: appNavy,
-                            fontSize: 18,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ),
-                      const AppLanguageToggle(),
-                      const Icon(
-                        Icons.verified_user_outlined,
-                        color: appTeal,
-                        size: 20,
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 24),
-                  Text(
-                    appText('What can you share?'),
-                    style: TextStyle(
-                      color: appNavy,
-                      fontSize: 24,
-                      height: 1.2,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                  const SizedBox(height: 24),
-                  FormAssistantButton(
-                    formType: 'donation_offer',
-                    prompt: appText('Describe what you can donate in English, नेपाली, or both.'),
-                    onApply: _applyFormSuggestions,
-                  ),
-                  const SizedBox(height: 20),
-                  ...List.generate(
-                    _categories.length,
-                    (index) => Padding(
-                      padding: EdgeInsets.only(
-                        bottom: index == _categories.length - 1 ? 0 : 18,
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                      Row(
                         children: [
-                          Row(
-                            children: [
-                              Expanded(child: _fieldLabel('Resource category')),
-                              if (_categories.length > 1)
-                                IconButton(
-                                  onPressed: () => _removeDonationItem(index),
-                                  visualDensity: VisualDensity.compact,
-                                  tooltip: 'Remove resource',
-                                  icon: const Icon(
-                                    Icons.remove_circle_outline_rounded,
-                                    color: appMuted,
-                                    size: 19,
-                                  ),
-                                ),
-                            ],
+                          IconButton(
+                            onPressed: () => Navigator.of(context).pop(),
+                            tooltip: appText('Back'),
+                            icon: const Icon(Icons.arrow_back_rounded),
                           ),
-                          const SizedBox(height: 8),
-                          _choiceField(
-                            value: _categories[index] ?? 'Select a category',
-                            error: _categoryErrors[index],
-                            onTap: () => _chooseValue(
-                              title: 'Resource category',
-                              values: _categoryOptions,
-                              selectedValue: _categories[index] ?? '',
-                              onSelected: (value) => setState(() {
-                                _categories[index] = value;
-                                _categoryErrors[index] = false;
-                              }),
-                            ),
-                          ),
-                          if (_categoryErrors[index]) ...[
-                            const SizedBox(height: 6),
-                            Text(
-                              appText('Choose a resource category.'),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              appText('Donate resources'),
                               style: const TextStyle(
-                                color: Colors.redAccent,
-                                fontSize: 11,
+                                color: appNavy,
+                                fontSize: 18,
+                                fontWeight: FontWeight.w700,
                               ),
                             ),
-                          ],
-                          const SizedBox(height: 18),
-                          _fieldLabel('Available quantity'),
-                          const SizedBox(height: 8),
-                          _textField(
-                            controller: _quantityControllers[index],
-                            hint: 'Enter a number',
-                            keyboardType: TextInputType.number,
-                            suffixText: 'kit',
-                            validator: (value) {
-                              final quantity =
-                                  int.tryParse(value?.trim() ?? '');
-                              return quantity == null || quantity < 1
-                                  ? 'Enter a valid quantity'
-                                  : null;
-                            },
+                          ),
+                          const AppLanguageToggle(),
+                          const Icon(
+                            Icons.verified_user_outlined,
+                            color: appTeal,
+                            size: 20,
                           ),
                         ],
                       ),
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: TextButton.icon(
-                      onPressed: _addDonationItem,
-                      style: TextButton.styleFrom(
-                        foregroundColor: appTeal,
-                        padding: EdgeInsets.zero,
-                        minimumSize: const Size(0, 36),
-                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      ),
-                      icon: const Icon(Icons.add_rounded, size: 20),
-                      label: Text(
-                        appText('Add another resource'),
-                        style: const TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
+                      const SizedBox(height: 24),
+                      Text(
+                        appText('What can you share?'),
+                        style: TextStyle(
+                          color: appNavy,
+                          fontSize: 24,
+                          height: 1.2,
+                          fontWeight: FontWeight.w800,
                         ),
                       ),
-                    ),
-                  ),
-                  const SizedBox(height: 18),
-                  _fieldLabel('Pickup location'),
-                  const SizedBox(height: 12),
-                  Material(
-                    color: Colors.transparent,
-                    borderRadius: BorderRadius.circular(16),
-                    child: Container(
-                      decoration: BoxDecoration(
+                      const SizedBox(height: 24),
+                      FormAssistantButton(
+                        formType: 'donation_offer',
+                        prompt: appText(
+                            'Describe what you can donate in English, नेपाली, or both.'),
+                        onApply: _applyFormSuggestions,
+                      ),
+                      const SizedBox(height: 20),
+                      ...List.generate(
+                        _categories.length,
+                        (index) => Padding(
+                          padding: EdgeInsets.only(
+                            bottom: index == _categories.length - 1 ? 0 : 18,
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  Expanded(
+                                      child: _fieldLabel('Resource category')),
+                                  if (_categories.length > 1)
+                                    IconButton(
+                                      onPressed: () =>
+                                          _removeDonationItem(index),
+                                      visualDensity: VisualDensity.compact,
+                                      tooltip: appText('Remove resource'),
+                                      icon: const Icon(
+                                        Icons.remove_circle_outline_rounded,
+                                        color: appMuted,
+                                        size: 19,
+                                      ),
+                                    ),
+                                ],
+                              ),
+                              const SizedBox(height: 8),
+                              _choiceField(
+                                value:
+                                    _categories[index] ?? 'Select a category',
+                                error: _categoryErrors[index],
+                                onTap: () => _chooseValue(
+                                  title: 'Resource category',
+                                  values: _categoryOptions,
+                                  selectedValue: _categories[index] ?? '',
+                                  onSelected: (value) => setState(() {
+                                    _categories[index] = value;
+                                    _categoryErrors[index] = false;
+                                  }),
+                                ),
+                              ),
+                              if (_categoryErrors[index]) ...[
+                                const SizedBox(height: 6),
+                                Text(
+                                  appText('Choose a resource category.'),
+                                  style: const TextStyle(
+                                    color: Colors.redAccent,
+                                    fontSize: 11,
+                                  ),
+                                ),
+                              ],
+                              const SizedBox(height: 18),
+                              _fieldLabel('Available quantity'),
+                              const SizedBox(height: 8),
+                              _textField(
+                                controller: _quantityControllers[index],
+                                hint: 'Enter a number',
+                                keyboardType: TextInputType.number,
+                                suffixText: appText('kit'),
+                                validator: (value) {
+                                  final quantity =
+                                      int.tryParse(value?.trim() ?? '');
+                                  return quantity == null || quantity < 1
+                                      ? appText('Enter a valid quantity')
+                                      : null;
+                                },
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: TextButton.icon(
+                          onPressed: _addDonationItem,
+                          style: TextButton.styleFrom(
+                            foregroundColor: appTeal,
+                            padding: EdgeInsets.zero,
+                            minimumSize: const Size(0, 36),
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          ),
+                          icon: const Icon(Icons.add_rounded, size: 20),
+                          label: Text(
+                            appText('Add another resource'),
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 18),
+                      _fieldLabel('Pickup location'),
+                      const SizedBox(height: 12),
+                      Material(
+                        color: Colors.transparent,
                         borderRadius: BorderRadius.circular(16),
-                        border: _locationError
-                            ? Border.all(color: Colors.redAccent)
-                            : null,
-                      ),
-                      child: LiveLocationMapPreview(
-                        height: 112,
-                        locationAllowed: _locationAllowed,
-                        locationServiceEnabled: _locationServiceEnabled,
-                        currentLocation: _currentLocation,
-                        selectedLocation: _location,
-                        onTap: _choosePickupLocationOnMap,
-                      ),
-                    ),
-                  ),
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: TextButton.icon(
-                      onPressed: _choosePickupLocationOnMap,
-                      style: TextButton.styleFrom(
-                        foregroundColor: appTeal,
-                        padding: EdgeInsets.zero,
-                        minimumSize: const Size(0, 36),
-                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      ),
-                      icon:
-                          const Icon(Icons.add_location_alt_outlined, size: 18),
-                      label: Text(
-                        appText(_location == null
-                            ? 'Choose location'
-                            : 'Change location'),
-                        style: const TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
+                        child: Container(
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(16),
+                            border: _locationError
+                                ? Border.all(color: Colors.redAccent)
+                                : null,
+                          ),
+                          child: LiveLocationMapPreview(
+                            height: 112,
+                            locationAllowed: _locationAllowed,
+                            locationServiceEnabled: _locationServiceEnabled,
+                            currentLocation: _currentLocation,
+                            selectedLocation: _location,
+                            onTap: _choosePickupLocationOnMap,
+                          ),
                         ),
                       ),
-                    ),
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: TextButton.icon(
+                          onPressed: _choosePickupLocationOnMap,
+                          style: TextButton.styleFrom(
+                            foregroundColor: appTeal,
+                            padding: EdgeInsets.zero,
+                            minimumSize: const Size(0, 36),
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          ),
+                          icon: const Icon(Icons.add_location_alt_outlined,
+                              size: 18),
+                          label: Text(
+                            appText(_location == null
+                                ? 'Choose location'
+                                : 'Change location'),
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ),
+                      if (_location != null) ...[
+                        const SizedBox(height: 7),
+                        Text(
+                          '${appText('Pickup selected:')} ${_location!.latitude.toStringAsFixed(5)}, ${_location!.longitude.toStringAsFixed(5)}',
+                          style: const TextStyle(color: appMuted, fontSize: 11),
+                        ),
+                      ],
+                      if (_locationError) ...[
+                        const SizedBox(height: 6),
+                        Text(
+                          appText('Choose a pickup location.'),
+                          style: const TextStyle(
+                              color: Colors.redAccent, fontSize: 11),
+                        ),
+                      ],
+                      const SizedBox(height: 20),
+                      _fieldLabel('Contact information'),
+                      const SizedBox(height: 8),
+                      _textField(
+                        controller: _contactController,
+                        hint: '+977 9841 234 567',
+                        keyboardType: TextInputType.phone,
+                        validator: validateNepalPhone,
+                      ),
+                      const SizedBox(height: 16),
+                      _fieldLabel('Donor name'),
+                      const SizedBox(height: 8),
+                      _textField(
+                        controller: _donorNameController,
+                        hint: 'Your full name',
+                        validator: validateRequesterName,
+                      ),
+                      const SizedBox(height: 24),
+                      SizedBox(
+                        width: double.infinity,
+                        height: 52,
+                        child: FilledButton(
+                          onPressed: _isSubmitting ? null : _submitDonation,
+                          child: Text(appText(_isSubmitting
+                              ? 'Submitting…'
+                              : 'Share resources')),
+                        ),
+                      ),
+                    ],
                   ),
-                  if (_location != null) ...[
-                    const SizedBox(height: 7),
-                    Text(
-                      '${appText('Pickup selected:')} ${_location!.latitude.toStringAsFixed(5)}, ${_location!.longitude.toStringAsFixed(5)}',
-                      style: const TextStyle(color: appMuted, fontSize: 11),
-                    ),
-                  ],
-                  if (_locationError) ...[
-                    const SizedBox(height: 6),
-                    Text(
-                      appText('Choose a pickup location.'),
-                      style: const TextStyle(color: Colors.redAccent, fontSize: 11),
-                    ),
-                  ],
-                  const SizedBox(height: 20),
-                  _fieldLabel('Contact information'),
-                  const SizedBox(height: 8),
-                  _textField(
-                    controller: _contactController,
-                    hint: '+977 9841 234 567',
-                    keyboardType: TextInputType.phone,
-                    validator: validateNepalPhone,
-                  ),
-                  const SizedBox(height: 16),
-                  _fieldLabel('Donor name'),
-                  const SizedBox(height: 8),
-                  _textField(
-                    controller: _donorNameController,
-                    hint: 'Your full name',
-                    validator: validateRequesterName,
-                  ),
-                  const SizedBox(height: 24),
-                  SizedBox(
-                    width: double.infinity,
-                    height: 52,
-                    child: FilledButton(
-                      onPressed: _isSubmitting ? null : _submitDonation,
-                      child: Text(appText(
-                          _isSubmitting ? 'Submitting…' : 'Share resources')),
-                    ),
-                  ),
-                ],
+                ),
               ),
             ),
-          ),
-        ),
-        bottomNavigationBar: _donationNavigationBar(context),
-      ));
+            bottomNavigationBar: _donationNavigationBar(context),
+          ));
 
   Widget _fieldLabel(String text) => Text(
         appText(text),
@@ -632,7 +638,8 @@ Widget _donationNavigationBar(BuildContext context) => Container(
               ),
               _DonationNavigationItem(
                 icon: Icons.person_outline_rounded,
-                label: appText(VolunteerAuthService.hasSession ? 'Profile' : 'Join'),
+                label: appText(
+                    VolunteerAuthService.hasSession ? 'Profile' : 'Join'),
                 selected: false,
                 onTap: () => openVolunteerLogin(context),
               ),

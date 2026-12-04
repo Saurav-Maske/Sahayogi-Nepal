@@ -4,6 +4,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/app_colors.dart';
+import '../core/app_language.dart';
 import '../core/saved_volunteer_application.dart';
 import '../core/volunteer_auth_service.dart';
 import 'volunteer_application_status_screen.dart';
@@ -68,8 +69,9 @@ class _VolunteerRegistrationScreenState
       if (imageSize > _maxNidImageBytes) {
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Choose a JPG or PNG image no larger than 5 MB.'),
+          SnackBar(
+            content:
+                Text(appText('Choose a JPG or PNG image no larger than 5 MB.')),
           ),
         );
         return;
@@ -79,7 +81,8 @@ class _VolunteerRegistrationScreenState
       if (imageBytes.lengthInBytes > _maxNidImageBytes) {
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Choose an image no larger than 5 MB.')),
+          SnackBar(
+              content: Text(appText('Choose an image no larger than 5 MB.'))),
         );
         return;
       }
@@ -89,7 +92,9 @@ class _VolunteerRegistrationScreenState
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Could not upload the $documentName image.')),
+        SnackBar(
+            content: Text(appTextArgs('Could not upload the {document} image.',
+                {'document': appText(documentName)}))),
       );
     }
   }
@@ -175,7 +180,7 @@ class _VolunteerRegistrationScreenState
         _medicalLicenseError = missingMedicalLicense;
       });
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Complete all required fields.')),
+        SnackBar(content: Text(appText('Complete all required fields.'))),
       );
       return;
     }
@@ -191,7 +196,9 @@ class _VolunteerRegistrationScreenState
             _otpErrorMessage = null;
           });
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Verification code sent to $email.')),
+            SnackBar(
+                content: Text(appTextArgs(
+                    'Verification code sent to {email}.', {'email': email}))),
           );
           return;
         }
@@ -278,16 +285,16 @@ class _VolunteerRegistrationScreenState
           setState(() => _otpErrorMessage = error.message);
         } else {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(error.message)),
+            SnackBar(content: Text(appText(error.message))),
           );
         }
       }
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content:
-                Text('Could not submit your application. Please try again.'),
+          SnackBar(
+            content: Text(appText(
+                'Could not submit your application. Please try again.')),
           ),
         );
       }
@@ -304,7 +311,12 @@ class _VolunteerRegistrationScreenState
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) => ValueListenableBuilder<AppLanguage>(
+        valueListenable: AppLanguageController.language,
+        builder: (context, language, child) => _buildScreen(context),
+      );
+
+  Widget _buildScreen(BuildContext context) => Scaffold(
         backgroundColor: appPaper,
         body: SafeArea(
           child: Form(
@@ -318,13 +330,13 @@ class _VolunteerRegistrationScreenState
                     children: [
                       IconButton(
                         onPressed: () => Navigator.of(context).pop(),
-                        tooltip: 'Back',
+                        tooltip: appText('Back'),
                         icon: const Icon(Icons.arrow_back_rounded),
                       ),
                       const SizedBox(width: 8),
-                      const Text(
-                        'Create account',
-                        style: TextStyle(
+                      Text(
+                        appText('Create account'),
+                        style: const TextStyle(
                           color: appNavy,
                           fontSize: 18,
                           fontWeight: FontWeight.w700,
@@ -344,11 +356,11 @@ class _VolunteerRegistrationScreenState
                     ),
                   ),
                   const SizedBox(height: 12),
-                  const Center(
+                  Center(
                     child: Text(
-                      'A helping hand\nstarts with you.',
+                      appText('A helping hand\nstarts with you.'),
                       textAlign: TextAlign.center,
-                      style: TextStyle(
+                      style: const TextStyle(
                         color: appNavy,
                         fontSize: 28,
                         height: 1.2,
@@ -358,8 +370,8 @@ class _VolunteerRegistrationScreenState
                   ),
                   const SizedBox(height: 24),
                   _formField(
-                    label: 'Full name',
-                    hint: 'John Dow',
+                    label: appText('Full name'),
+                    hint: appText('John Dow'),
                     controller: _nameController,
                     enabled: !_signupOtpSent,
                     inputFormatters: [
@@ -371,38 +383,40 @@ class _VolunteerRegistrationScreenState
                     ],
                     validator: (value) {
                       final name = value ?? '';
-                      if (name.trim().isEmpty) return 'Enter your full name';
+                      if (name.trim().isEmpty) {
+                        return appText('Enter your full name');
+                      }
                       if (name.startsWith(' ')) {
-                        return 'Name cannot start with a space';
+                        return appText('Name cannot start with a space');
                       }
                       if (!RegExp(r'^[\p{L}\p{M} ]+$', unicode: true)
                           .hasMatch(name)) {
-                        return 'Use letters and spaces only';
+                        return appText('Use letters and spaces only');
                       }
                       if (!RegExp(r'\p{L}', unicode: true).hasMatch(name)) {
-                        return 'Enter at least one letter';
+                        return appText('Enter at least one letter');
                       }
                       return null;
                     },
                   ),
                   const SizedBox(height: 18),
                   _formField(
-                    label: 'Phone number',
-                    hint: '10-digit phone number',
+                    label: appText('Phone number'),
+                    hint: appText('10-digit phone number'),
                     controller: _phoneController,
                     enabled: !_signupOtpSent,
                     keyboardType: TextInputType.phone,
                     validator: (value) {
                       final phone = value?.trim() ?? '';
                       if (!RegExp(r'^\d{10}$').hasMatch(phone)) {
-                        return 'Enter a 10-digit phone number';
+                        return appText('Enter a 10-digit phone number');
                       }
                       return null;
                     },
                   ),
                   const SizedBox(height: 18),
                   _formField(
-                    label: 'Email address',
+                    label: appText('Email address'),
                     hint: 'johndoe@email.com',
                     controller: _emailController,
                     keyboardType: TextInputType.emailAddress,
@@ -421,21 +435,21 @@ class _VolunteerRegistrationScreenState
                       final email = value?.trim() ?? '';
                       if (!RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$')
                           .hasMatch(email)) {
-                        return 'Enter a valid email address';
+                        return appText('Enter a valid email address');
                       }
                       return null;
                     },
                   ),
                   const SizedBox(height: 18),
                   _formField(
-                    label: 'Citizenship number',
-                    hint: 'Enter your citizenship number',
+                    label: appText('Citizenship number'),
+                    hint: appText('Enter your citizenship number'),
                     controller: _citizenshipNumberController,
                     enabled: !_signupOtpSent,
                     validator: (value) {
                       final number = value?.trim() ?? '';
                       if (number.length < 4 || number.length > 30) {
-                        return 'Enter a valid citizenship number';
+                        return appText('Enter a valid citizenship number');
                       }
                       return null;
                     },
@@ -479,19 +493,20 @@ class _VolunteerRegistrationScreenState
                                       }),
                               activeColor: appNavy,
                             ),
-                            const Expanded(
+                            Expanded(
                               child: Text(
-                                'I agree to be a volunteer',
-                                style: TextStyle(
+                                appText('I agree to be a volunteer'),
+                                style: const TextStyle(
                                   color: appNavy,
                                   fontSize: 13,
                                   fontWeight: FontWeight.w600,
                                 ),
                               ),
                             ),
-                            const Text(
-                              'Required',
-                              style: TextStyle(color: appMuted, fontSize: 10),
+                            Text(
+                              appText('Required'),
+                              style: const TextStyle(
+                                  color: appMuted, fontSize: 10),
                             ),
                           ],
                         ),
@@ -500,24 +515,26 @@ class _VolunteerRegistrationScreenState
                   ),
                   if (_agreementError) ...[
                     const SizedBox(height: 6),
-                    const Text(
-                      'Agree to be a volunteer to continue.',
-                      style: TextStyle(color: Colors.redAccent, fontSize: 11),
+                    Text(
+                      appText('Agree to be a volunteer to continue.'),
+                      style: const TextStyle(
+                          color: Colors.redAccent, fontSize: 11),
                     ),
                   ],
                   const SizedBox(height: 20),
-                  const Text(
-                    'Additional roles',
-                    style: TextStyle(
+                  Text(
+                    appText('Additional roles'),
+                    style: const TextStyle(
                       color: appNavy,
                       fontSize: 14,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
                   const SizedBox(height: 6),
-                  const Text(
-                    'Transport and Health Worker roles include Human Manpower by default. You may select either or both.',
-                    style: TextStyle(
+                  Text(
+                    appText(
+                        'Transport and Health Worker roles include Human Manpower by default. You may select either or both.'),
+                    style: const TextStyle(
                       color: appMuted,
                       fontSize: 11,
                       height: 1.4,
@@ -533,7 +550,7 @@ class _VolunteerRegistrationScreenState
                         children: [
                           _ContributionOption(
                             width: optionWidth,
-                            title: 'Transport Manpower',
+                            title: appText('Transport Manpower'),
                             selected: _transportManpowerSelected,
                             onTap: _signupOtpSent
                                 ? null
@@ -541,7 +558,7 @@ class _VolunteerRegistrationScreenState
                           ),
                           _ContributionOption(
                             width: optionWidth,
-                            title: 'Health Worker',
+                            title: appText('Health Worker'),
                             selected: _healthWorkerSelected,
                             onTap: _signupOtpSent ? null : _toggleHealthWorker,
                           ),
@@ -552,22 +569,23 @@ class _VolunteerRegistrationScreenState
                   if (_transportManpowerSelected) ...[
                     const SizedBox(height: 16),
                     _formField(
-                      label: 'Driving license number',
-                      hint: 'Enter your license number',
+                      label: appText('Driving license number'),
+                      hint: appText('Enter your license number'),
                       controller: _drivingLicenseNumberController,
                       enabled: !_signupOtpSent,
                       validator: (value) =>
                           value == null || value.trim().isEmpty
-                              ? 'Enter your driving license number'
+                              ? appText('Enter your driving license number')
                               : null,
                     ),
                     const SizedBox(height: 12),
                     _documentUpload(
-                      title: 'Driving license (required)',
+                      title: appText('Driving license (required)'),
                       image: _drivingLicenseImage,
                       imageBytes: _drivingLicenseImageBytes,
                       error: _drivingLicenseError,
-                      errorMessage: 'Upload your driving license image.',
+                      errorMessage:
+                          appText('Upload your driving license image.'),
                       onPick: _pickDrivingLicenseImage,
                       onRemove: () => setState(() {
                         _drivingLicenseImage = null;
@@ -578,22 +596,23 @@ class _VolunteerRegistrationScreenState
                   if (_healthWorkerSelected) ...[
                     const SizedBox(height: 16),
                     _formField(
-                      label: 'Medical license number',
-                      hint: 'Enter your medical license number',
+                      label: appText('Medical license number'),
+                      hint: appText('Enter your medical license number'),
                       controller: _medicalLicenseNumberController,
                       enabled: !_signupOtpSent,
                       validator: (value) =>
                           value == null || value.trim().isEmpty
-                              ? 'Enter your medical license number'
+                              ? appText('Enter your medical license number')
                               : null,
                     ),
                     const SizedBox(height: 12),
                     _documentUpload(
-                      title: 'Medical license (required)',
+                      title: appText('Medical license (required)'),
                       image: _medicalLicenseImage,
                       imageBytes: _medicalLicenseImageBytes,
                       error: _medicalLicenseError,
-                      errorMessage: 'Upload your medical license image.',
+                      errorMessage:
+                          appText('Upload your medical license image.'),
                       onPick: _pickMedicalLicenseImage,
                       onRemove: () => setState(() {
                         _medicalLicenseImage = null;
@@ -605,9 +624,9 @@ class _VolunteerRegistrationScreenState
                   Wrap(
                     crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
-                      const Text(
-                        'By joining, you agree to our Terms and ',
-                        style: TextStyle(color: appMuted, fontSize: 11),
+                      Text(
+                        appText('By joining, you agree to our Terms and '),
+                        style: const TextStyle(color: appMuted, fontSize: 11),
                       ),
                       GestureDetector(
                         onTap: () => Navigator.of(context).push(
@@ -615,9 +634,9 @@ class _VolunteerRegistrationScreenState
                             builder: (_) => const TermsAndConditionsScreen(),
                           ),
                         ),
-                        child: const Text(
-                          'Privacy Policy',
-                          style: TextStyle(
+                        child: Text(
+                          appText('Privacy Policy'),
+                          style: const TextStyle(
                             color: appNavy,
                             fontSize: 11,
                             decoration: TextDecoration.underline,
@@ -639,18 +658,19 @@ class _VolunteerRegistrationScreenState
                         color: const Color(0xFFE8F3EC),
                         borderRadius: BorderRadius.circular(12),
                       ),
-                      child: const Row(
+                      child: Row(
                         children: [
-                          Icon(
+                          const Icon(
                             Icons.verified_rounded,
                             color: Color(0xFF159B55),
                             size: 19,
                           ),
-                          SizedBox(width: 8),
+                          const SizedBox(width: 8),
                           Expanded(
                             child: Text(
-                              'Email verified. Confirm your request to send the application for admin review.',
-                              style: TextStyle(
+                              appText(
+                                  'Email verified. Confirm your request to send the application for admin review.'),
+                              style: const TextStyle(
                                 color: appNavy,
                                 fontSize: 11,
                                 height: 1.4,
@@ -665,8 +685,8 @@ class _VolunteerRegistrationScreenState
                   if (_signupOtpSent && _emailVerificationToken == null) ...[
                     const SizedBox(height: 18),
                     _formField(
-                      label: 'Email verification code',
-                      hint: 'Enter the 6-digit code',
+                      label: appText('Email verification code'),
+                      hint: appText('Enter the 6-digit code'),
                       controller: _signupOtpController,
                       keyboardType: TextInputType.number,
                       maxLength: 6,
@@ -677,7 +697,8 @@ class _VolunteerRegistrationScreenState
                       },
                       validator: (value) {
                         if (!RegExp(r'^\d{6}$').hasMatch(value?.trim() ?? '')) {
-                          return 'Enter the 6-digit code from your email';
+                          return appText(
+                              'Enter the 6-digit code from your email');
                         }
                         return null;
                       },
@@ -685,7 +706,7 @@ class _VolunteerRegistrationScreenState
                     if (_otpErrorMessage != null) ...[
                       const SizedBox(height: 6),
                       Text(
-                        _otpErrorMessage!,
+                        appText(_otpErrorMessage!),
                         style: const TextStyle(
                           color: Colors.redAccent,
                           fontSize: 11,
@@ -711,11 +732,11 @@ class _VolunteerRegistrationScreenState
                               ),
                             )
                           : Text(
-                              _emailVerificationToken == null
+                              appText(_emailVerificationToken == null
                                   ? _signupOtpSent
                                       ? 'Verify code'
                                       : 'Verify email'
-                                  : 'Confirm request',
+                                  : 'Confirm request'),
                             ),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: appNavy,
@@ -740,9 +761,9 @@ class _VolunteerRegistrationScreenState
   Widget _nidDocumentUpload() => Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'NID/Citizenship (required)',
-            style: TextStyle(
+          Text(
+            appText('NID/Citizenship (required)'),
+            style: const TextStyle(
               color: Color(0xFF263746),
               fontSize: 12,
               fontWeight: FontWeight.w500,
@@ -783,23 +804,23 @@ class _VolunteerRegistrationScreenState
                             ),
                           ),
                           const SizedBox(width: 12),
-                          const Expanded(
+                          Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
                                 Text(
-                                  'Upload document image',
-                                  style: TextStyle(
+                                  appText('Upload document image'),
+                                  style: const TextStyle(
                                     color: appNavy,
                                     fontSize: 13,
                                     fontWeight: FontWeight.w600,
                                   ),
                                 ),
-                                SizedBox(height: 4),
+                                const SizedBox(height: 4),
                                 Text(
-                                  'JPG or PNG · up to 5 MB',
-                                  style: TextStyle(
+                                  appText('JPG or PNG · up to 5 MB'),
+                                  style: const TextStyle(
                                     color: appMuted,
                                     fontSize: 11,
                                   ),
@@ -842,9 +863,9 @@ class _VolunteerRegistrationScreenState
                                   ),
                                 ),
                                 const SizedBox(height: 5),
-                                const Text(
-                                  'Tap to replace image',
-                                  style: TextStyle(
+                                Text(
+                                  appText('Tap to replace image'),
+                                  style: const TextStyle(
                                     color: appMuted,
                                     fontSize: 11,
                                   ),
@@ -854,7 +875,7 @@ class _VolunteerRegistrationScreenState
                           ),
                           IconButton(
                             onPressed: _signupOtpSent ? null : _removeNidImage,
-                            tooltip: 'Remove document image',
+                            tooltip: appText('Remove document image'),
                             visualDensity: VisualDensity.compact,
                             icon: const Icon(
                               Icons.delete_outline_rounded,
@@ -869,9 +890,9 @@ class _VolunteerRegistrationScreenState
           ),
           if (_documentError) ...[
             const SizedBox(height: 6),
-            const Text(
-              'Upload an image of your NID or Citizenship document.',
-              style: TextStyle(color: Colors.redAccent, fontSize: 11),
+            Text(
+              appText('Upload an image of your NID or Citizenship document.'),
+              style: const TextStyle(color: Colors.redAccent, fontSize: 11),
             ),
           ],
         ],
@@ -930,23 +951,23 @@ class _VolunteerRegistrationScreenState
                             ),
                           ),
                           const SizedBox(width: 12),
-                          const Expanded(
+                          Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
                                 Text(
-                                  'Upload document image',
-                                  style: TextStyle(
+                                  appText('Upload document image'),
+                                  style: const TextStyle(
                                     color: appNavy,
                                     fontSize: 13,
                                     fontWeight: FontWeight.w600,
                                   ),
                                 ),
-                                SizedBox(height: 4),
+                                const SizedBox(height: 4),
                                 Text(
-                                  'JPG or PNG · up to 5 MB',
-                                  style: TextStyle(
+                                  appText('JPG or PNG · up to 5 MB'),
+                                  style: const TextStyle(
                                     color: appMuted,
                                     fontSize: 11,
                                   ),
@@ -987,7 +1008,7 @@ class _VolunteerRegistrationScreenState
                           ),
                           IconButton(
                             onPressed: onRemove,
-                            tooltip: 'Remove document image',
+                            tooltip: appText('Remove document image'),
                             visualDensity: VisualDensity.compact,
                             icon: const Icon(
                               Icons.delete_outline_rounded,

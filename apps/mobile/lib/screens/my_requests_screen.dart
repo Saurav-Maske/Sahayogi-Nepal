@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/api.dart';
 import '../core/app_home_navigation.dart';
+import '../core/app_language.dart';
 import '../core/request_submission.dart';
 import '../core/app_colors.dart';
 import '../core/volunteer_auth_service.dart';
@@ -122,7 +123,12 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ValueListenableBuilder<AppLanguage>(
+        valueListenable: AppLanguageController.language,
+        builder: (context, language, child) => _buildScreen(context),
+      );
+
+  Widget _buildScreen(BuildContext context) {
     final screen = Scaffold(
       backgroundColor: appPaper,
       body: SafeArea(
@@ -140,10 +146,10 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> {
                       color: appNavy,
                     ),
                   ),
-                  const Expanded(
+                  Expanded(
                     child: Text(
-                      'My Requests',
-                      style: TextStyle(
+                      appText('My Requests'),
+                      style: const TextStyle(
                         color: appNavy,
                         fontSize: 18,
                         fontWeight: FontWeight.w700,
@@ -197,8 +203,9 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> {
                         padding: const EdgeInsets.symmetric(vertical: 32),
                         child: Text(
                           _records.isEmpty
-                              ? 'Requests you submit from this device will appear here.'
-                              : 'No requests in this category.',
+                              ? appText(
+                                  'Requests you submit from this device will appear here.')
+                              : appText('No requests in this category.'),
                           textAlign: TextAlign.center,
                           style: const TextStyle(
                             color: appMuted,
@@ -240,7 +247,7 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> {
   Widget _filterChip(String label, int count) {
     final selected = _selectedFilter == label;
     return ChoiceChip(
-      label: Text('$label $count'),
+      label: Text('${appText(label)} $count'),
       selected: selected,
       onSelected: (_) => setState(() => _selectedFilter = label),
       showCheckmark: false,
@@ -300,7 +307,9 @@ class _RequestCard extends StatelessWidget {
                     ),
                     const SizedBox(width: 9),
                     Text(
-                      request.isDonation ? 'YOUR DONATION' : 'YOUR REQUEST',
+                      request.isDonation
+                          ? appText('YOUR DONATION')
+                          : appText('YOUR REQUEST'),
                       style: const TextStyle(
                         color: appTeal,
                         fontSize: 9,
@@ -310,7 +319,7 @@ class _RequestCard extends StatelessWidget {
                     ),
                     const Spacer(),
                     Text(
-                      request.status,
+                      appText(request.status),
                       style: TextStyle(
                         color: request.statusColor,
                         fontSize: 10,
@@ -387,22 +396,24 @@ class _RequestsNavigationBar extends StatelessWidget {
               children: [
                 _RequestsNavigationItem(
                   icon: Icons.home_outlined,
-                  label: 'Home',
+                  label: appText('Home'),
                   onTap: onHome,
                 ),
                 _RequestsNavigationItem(
                   icon: Icons.map_outlined,
-                  label: 'Explore',
+                  label: appText('Explore'),
                   onTap: onExplore,
                 ),
-                const _RequestsNavigationItem(
+                _RequestsNavigationItem(
                   icon: Icons.inventory_2_outlined,
-                  label: 'Requests',
+                  label: appText('Requests'),
                   selected: true,
                 ),
                 _RequestsNavigationItem(
                   icon: Icons.person_outline_rounded,
-                  label: VolunteerAuthService.hasSession ? 'Profile' : 'Join',
+                  label: VolunteerAuthService.hasSession
+                      ? appText('Profile')
+                      : appText('Join'),
                   onTap: onProfile,
                 ),
               ],

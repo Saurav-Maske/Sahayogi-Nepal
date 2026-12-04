@@ -104,11 +104,13 @@ class _FormAssistantDialogState extends State<_FormAssistantDialog> {
         );
       }
       if (!await _recorder.hasPermission()) {
-        throw StateError('Microphone permission is required to record your answer.');
+        throw StateError(
+            'Microphone permission is required to record your answer.');
       }
       await _player.stop();
       final directory = await getTemporaryDirectory();
-      final audioPath = '${directory.path}${Platform.pathSeparator}voice_answer.m4a';
+      final audioPath =
+          '${directory.path}${Platform.pathSeparator}voice_answer.m4a';
       await _recorder.start(
         const RecordConfig(encoder: AudioEncoder.aacLc),
         path: audioPath,
@@ -118,7 +120,8 @@ class _FormAssistantDialogState extends State<_FormAssistantDialog> {
       if (mounted) {
         setState(() {
           _listening = false;
-          _error = _errorMessage(error, 'Could not start recording. Check microphone permission.');
+          _error = _errorMessage(
+              error, 'Could not start recording. Check microphone permission.');
         });
       }
     }
@@ -135,7 +138,8 @@ class _FormAssistantDialogState extends State<_FormAssistantDialog> {
     try {
       audioPath = await _recorder.stop();
       if (audioPath == null) throw StateError('The voice recording is empty.');
-      recognizedText = await VoiceTranscriptionConfig.transcribe(File(audioPath));
+      recognizedText =
+          await VoiceTranscriptionConfig.transcribe(File(audioPath));
       if (!mounted) return;
       setState(() {
         _transcript = recognizedText;
@@ -147,7 +151,8 @@ class _FormAssistantDialogState extends State<_FormAssistantDialog> {
         setState(() {
           _loading = false;
           _retryFormAssist = false;
-          _error = _errorMessage(error, 'Could not process the recording. Check your connection.');
+          _error = _errorMessage(
+              error, 'Could not process the recording. Check your connection.');
         });
       }
     } finally {
@@ -172,25 +177,31 @@ class _FormAssistantDialogState extends State<_FormAssistantDialog> {
       message: transcript,
     );
     if (!mounted) return;
-    if (!result.ok || result.data == null || result.data!['suggestions'] is! Map) {
+    if (!result.ok ||
+        result.data == null ||
+        result.data!['suggestions'] is! Map) {
       setState(() {
         _loading = false;
         _retryFormAssist = true;
-        _error = result.errorMessage ?? 'Could not prepare form suggestions. Try again.';
+        _error = result.errorMessage ??
+            'Could not prepare form suggestions. Try again.';
       });
       return;
     }
 
-    final suggestions = Map<String, dynamic>.from(result.data!['suggestions'] as Map);
+    final suggestions =
+        Map<String, dynamic>.from(result.data!['suggestions'] as Map);
     setState(() {
       _loading = false;
       _conversation.add({
         'role': 'assistant',
-        'content': 'फारमका विवरणहरू भरिएका छन्। कृपया जाँच गरेर आवश्यक परे सच्याउनुहोस्।',
+        'content':
+            'फारमका विवरणहरू भरिएका छन्। कृपया जाँच गरेर आवश्यक परे सच्याउनुहोस्।',
       });
     });
     widget.onApply(suggestions);
-    await _speak('फारमका विवरणहरू भरिएका छन्। कृपया जाँच गरेर आवश्यक परे सच्याउनुहोस्।');
+    await _speak(
+        'फारमका विवरणहरू भरिएका छन्। कृपया जाँच गरेर आवश्यक परे सच्याउनुहोस्।');
     if (mounted) Navigator.of(context).pop();
   }
 
@@ -199,13 +210,15 @@ class _FormAssistantDialogState extends State<_FormAssistantDialog> {
     try {
       final bytes = await VoiceTranscriptionConfig.speakNepali(text);
       final directory = await getTemporaryDirectory();
-      audioFile = File('${directory.path}${Platform.pathSeparator}form_assistant.mp3');
+      audioFile =
+          File('${directory.path}${Platform.pathSeparator}form_assistant.mp3');
       await audioFile.writeAsBytes(bytes, flush: true);
       await _player.setFilePath(audioFile.path);
       await _player.play();
     } catch (error) {
       if (mounted && VoiceTranscriptionConfig.isConfigured) {
-        setState(() => _error = _errorMessage(error, 'Nepali voice playback failed.'));
+        setState(() =>
+            _error = _errorMessage(error, 'Nepali voice playback failed.'));
       }
     } finally {
       if (audioFile != null) {
@@ -217,7 +230,9 @@ class _FormAssistantDialogState extends State<_FormAssistantDialog> {
   }
 
   String _errorMessage(Object error, String fallback) {
-    if (error is StateError || error is HttpException || error is FormatException) {
+    if (error is StateError ||
+        error is HttpException ||
+        error is FormatException) {
       return error.toString().replaceFirst('Bad state: ', '');
     }
     return fallback;
@@ -232,7 +247,8 @@ class _FormAssistantDialogState extends State<_FormAssistantDialog> {
         margin: const EdgeInsets.only(bottom: 8),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
         decoration: BoxDecoration(
-          color: isAssistant ? const Color(0xFFEAF1F4) : appTeal.withOpacity(0.12),
+          color:
+              isAssistant ? const Color(0xFFEAF1F4) : appTeal.withOpacity(0.12),
           borderRadius: BorderRadius.circular(14),
         ),
         child: Text(turn['content'] ?? ''),
@@ -257,8 +273,10 @@ class _FormAssistantDialogState extends State<_FormAssistantDialog> {
                 Center(
                   child: FilledButton.icon(
                     onPressed: _loading ? null : _toggleRecording,
-                    icon: Icon(_listening ? Icons.stop_rounded : Icons.mic_rounded),
-                    label: Text(appText(_listening ? 'Stop and send' : 'Record answer')),
+                    icon: Icon(
+                        _listening ? Icons.stop_rounded : Icons.mic_rounded),
+                    label: Text(appText(
+                        _listening ? 'Stop and send' : 'Record answer')),
                     style: FilledButton.styleFrom(
                       backgroundColor: _listening ? Colors.redAccent : appTeal,
                     ),
@@ -266,7 +284,8 @@ class _FormAssistantDialogState extends State<_FormAssistantDialog> {
                 ),
                 if (_error != null) ...[
                   const SizedBox(height: 8),
-                  Text(_error!, style: const TextStyle(color: Colors.redAccent)),
+                  Text(appText(_error!),
+                      style: const TextStyle(color: Colors.redAccent)),
                 ],
                 if (_loading) ...[
                   const SizedBox(height: 10),
@@ -278,7 +297,9 @@ class _FormAssistantDialogState extends State<_FormAssistantDialog> {
         ),
         actions: [
           TextButton(
-            onPressed: _loading || _listening ? null : () => Navigator.of(context).pop(),
+            onPressed: _loading || _listening
+                ? null
+                : () => Navigator.of(context).pop(),
             child: Text(appText('Cancel')),
           ),
           if (_error != null)

@@ -23,7 +23,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   void _showComingSoon() {
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('This section is coming soon.')),
+      SnackBar(content: Text(appText('This section is coming soon.'))),
     );
   }
 
@@ -69,27 +69,27 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) => ValueListenableBuilder<AppLanguage>(
-        valueListenable: AppLanguageController.language,
-        builder: (context, language, child) => Scaffold(
-        backgroundColor: appPaper,
-        body: SafeArea(
-          bottom: false,
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(24, 14, 24, 14),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _brandHeader(),
-                const SizedBox(height: 10),
-                _supportBanner(),
-                const SizedBox(height: 20),
-                _quickActions(),
-              ],
+      valueListenable: AppLanguageController.language,
+      builder: (context, language, child) => Scaffold(
+            backgroundColor: appPaper,
+            body: SafeArea(
+              bottom: false,
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(24, 14, 24, 14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _brandHeader(),
+                    const SizedBox(height: 10),
+                    _supportBanner(),
+                    const SizedBox(height: 20),
+                    _quickActions(),
+                  ],
+                ),
+              ),
             ),
-          ),
-        ),
-        bottomNavigationBar: _bottomNavigation(),
-      ));
+            bottomNavigationBar: _bottomNavigation(),
+          ));
 
   Widget _brandHeader() => Row(
         children: [
@@ -107,7 +107,7 @@ class _HomeScreenState extends State<HomeScreen> {
           const AppLanguageToggle(),
           IconButton(
             onPressed: _showComingSoon,
-            tooltip: 'Notifications',
+            tooltip: appText('Notifications'),
             icon: Stack(
               clipBehavior: Clip.none,
               children: [
@@ -245,7 +245,8 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
                 _NavigationItem(
                   icon: Icons.person_outline_rounded,
-                  label: appText(VolunteerAuthService.hasSession ? 'Profile' : 'Join'),
+                  label: appText(
+                      VolunteerAuthService.hasSession ? 'Profile' : 'Join'),
                   selected: _selectedTab == 3,
                   onTap: _openVolunteerLogin,
                 ),

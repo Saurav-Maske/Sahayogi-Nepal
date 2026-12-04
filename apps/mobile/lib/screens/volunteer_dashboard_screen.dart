@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/api.dart';
 import '../core/app_colors.dart';
+import '../core/app_language.dart';
 import '../core/volunteer_session_guard.dart';
 import '../core/volunteer_auth_service.dart';
 import 'explore_screen.dart';
@@ -177,10 +178,9 @@ class _VolunteerDashboardScreenState extends State<VolunteerDashboardScreen> {
     final offers = request['join_offers'];
     if (offers is! List || offers.isEmpty || offers.first is! Map) {
       return () => ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text(
-                'No claimable task is available for this request right now.',
-              ),
+            SnackBar(
+              content: Text(appText(
+                  'No claimable task is available for this request right now.')),
             ),
           );
     }
@@ -225,7 +225,12 @@ class _VolunteerDashboardScreenState extends State<VolunteerDashboardScreen> {
       );
 
   @override
-  Widget build(BuildContext context) => VolunteerSessionGuard(
+  Widget build(BuildContext context) => ValueListenableBuilder<AppLanguage>(
+        valueListenable: AppLanguageController.language,
+        builder: (context, language, child) => _buildScreen(context),
+      );
+
+  Widget _buildScreen(BuildContext context) => VolunteerSessionGuard(
         onUnauthorized: () => openVolunteerLogin(context),
         child: Scaffold(
           backgroundColor: appPaper,
@@ -238,10 +243,10 @@ class _VolunteerDashboardScreenState extends State<VolunteerDashboardScreen> {
               children: [
                 Row(
                   children: [
-                    const Expanded(
+                    Expanded(
                       child: Text(
-                        'Volunteer hub',
-                        style: TextStyle(
+                        appText('Volunteer hub'),
+                        style: const TextStyle(
                           color: appNavy,
                           fontSize: 17,
                           fontWeight: FontWeight.w700,
@@ -257,9 +262,9 @@ class _VolunteerDashboardScreenState extends State<VolunteerDashboardScreen> {
                   ],
                 ),
                 const SizedBox(height: 24),
-                const Text(
-                  'Ready to make\na difference?',
-                  style: TextStyle(
+                Text(
+                  appText('Ready to make\na difference?'),
+                  style: const TextStyle(
                     color: appNavy,
                     fontSize: 27,
                     height: 1.15,
@@ -284,13 +289,13 @@ class _VolunteerDashboardScreenState extends State<VolunteerDashboardScreen> {
                         }
                       : () => _openAssignedTask(),
                   buttonLabel: _activeAssignment != null
-                      ? 'View assigned task'
-                      : 'Current task',
+                      ? appText('View assigned task')
+                      : appText('Current task'),
                 ),
                 const SizedBox(height: 24),
-                const Text(
-                  'Community actions',
-                  style: TextStyle(
+                Text(
+                  appText('Community actions'),
+                  style: const TextStyle(
                     color: appNavy,
                     fontSize: 17,
                     fontWeight: FontWeight.w700,
@@ -302,7 +307,7 @@ class _VolunteerDashboardScreenState extends State<VolunteerDashboardScreen> {
                     Expanded(
                       child: _VolunteerActionCard(
                         icon: Icons.inventory_2_outlined,
-                        label: 'Request help',
+                        label: appText('Request help'),
                         onTap: _openRequestHelp,
                       ),
                     ),
@@ -310,7 +315,7 @@ class _VolunteerDashboardScreenState extends State<VolunteerDashboardScreen> {
                     Expanded(
                       child: _VolunteerActionCard(
                         icon: Icons.people_outline_rounded,
-                        label: 'Request assistance',
+                        label: appText('Request assistance'),
                         onTap: _openRequestAssistance,
                       ),
                     ),
@@ -318,7 +323,7 @@ class _VolunteerDashboardScreenState extends State<VolunteerDashboardScreen> {
                     Expanded(
                       child: _VolunteerActionCard(
                         icon: Icons.favorite_border_rounded,
-                        label: 'Donate resources',
+                        label: appText('Donate resources'),
                         onTap: _openDonateResources,
                       ),
                     ),
@@ -327,10 +332,10 @@ class _VolunteerDashboardScreenState extends State<VolunteerDashboardScreen> {
                 const SizedBox(height: 26),
                 Row(
                   children: [
-                    const Expanded(
+                    Expanded(
                       child: Text(
-                        'Opportunities near you',
-                        style: TextStyle(
+                        appText('Opportunities near you'),
+                        style: const TextStyle(
                           color: appNavy,
                           fontSize: 17,
                           fontWeight: FontWeight.w700,
@@ -344,7 +349,7 @@ class _VolunteerDashboardScreenState extends State<VolunteerDashboardScreen> {
                         padding: EdgeInsets.zero,
                         minimumSize: const Size(40, 36),
                       ),
-                      child: const Text('View map'),
+                      child: Text(appText('View map')),
                     ),
                   ],
                 ),
@@ -361,11 +366,12 @@ class _VolunteerDashboardScreenState extends State<VolunteerDashboardScreen> {
                     child: Center(child: CircularProgressIndicator()),
                   )
                 else if (_nearbyRequests.isEmpty)
-                  const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 20),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 20),
                     child: Text(
-                      'No nearby requests right now.',
-                      style: TextStyle(color: appMuted, fontSize: 13),
+                      appText('No nearby requests right now.'),
+                      style: const TextStyle(
+                          color: appMuted, fontSize: 13),
                     ),
                   )
                 else
@@ -393,7 +399,9 @@ class _VolunteerDashboardScreenState extends State<VolunteerDashboardScreen> {
                 const SizedBox(height: 14),
                 if (widget.account.roles.isNotEmpty)
                   Text(
-                    'Your roles: ${widget.account.roles.join(' · ')}',
+                    appTextArgs('Your roles: {roles}', {
+                      'roles': widget.account.roles.map(appText).join(' · '),
+                    }),
                     style: const TextStyle(color: appMuted, fontSize: 11),
                   ),
               ],
@@ -443,7 +451,7 @@ class _NextMissionCard extends StatelessWidget {
           ? 'Loading opportunities…'
           : 'New opportunities will appear here when a request matches your roles.';
     }
-    final district = '${offer!['district'] ?? 'Nearby community'}';
+    final district = '${offer!['district'] ?? appText('Nearby community')}';
     final items = (offer!['items'] as List? ?? const [])
         .whereType<Map>()
         .map((item) => '${item['qty'] ?? ''} ${item['unit'] ?? ''}'.trim())
@@ -468,7 +476,9 @@ class _NextMissionCard extends StatelessWidget {
                     color: appGold, size: 19),
                 const SizedBox(width: 9),
                 Text(
-                  offer == null ? 'YOUR VOLUNTEER HUB' : 'MATCHED OPPORTUNITY',
+                  offer == null
+                      ? appText('YOUR VOLUNTEER HUB')
+                      : appText('MATCHED OPPORTUNITY'),
                   style: const TextStyle(
                     color: appGold,
                     fontSize: 10,
@@ -481,8 +491,8 @@ class _NextMissionCard extends StatelessWidget {
             const SizedBox(height: 14),
             Text(
               offer == null
-                  ? 'Ready to help?\nWe’ll find a match.'
-                  : _assignmentTitle(),
+                  ? appText('Ready to help?\nWe’ll find a match.')
+                  : appText(_assignmentTitle()),
               style: const TextStyle(
                 color: Colors.white,
                 fontSize: 22,
@@ -492,7 +502,7 @@ class _NextMissionCard extends StatelessWidget {
             ),
             const SizedBox(height: 10),
             Text(
-              _assignmentDetails(),
+              appText(_assignmentDetails()),
               style: const TextStyle(
                 color: Color(0xFFD1DDE5),
                 fontSize: 12,
@@ -508,7 +518,7 @@ class _NextMissionCard extends StatelessWidget {
                 iconAlignment: IconAlignment.end,
                 icon: const Icon(Icons.arrow_forward_rounded, size: 19),
                 label:
-                    Text(loading && offer == null ? 'Loading…' : buttonLabel),
+                    Text(loading && offer == null ? appText('Loading…') : appText(buttonLabel)),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: appGold,
                   foregroundColor: appNavy,
@@ -543,7 +553,7 @@ class _DashboardMessage extends StatelessWidget {
           children: [
             Expanded(
               child: Text(
-                message,
+                appText(message),
                 style: const TextStyle(color: appNavy, fontSize: 12),
               ),
             ),
@@ -605,58 +615,66 @@ class _OpportunityCard extends StatelessWidget {
 
   String get _title {
     final kind = '${request['kind'] ?? ''}';
-    if (kind == 'donation_offer') return 'Community resources offered';
+    if (kind == 'donation_offer') {
+      return appText('Community resources offered');
+    }
     final items = _itemTypes;
     if (kind.endsWith('_request') && items.isEmpty) {
       final label = switch (kind) {
-        'healthcare_request' => 'Health worker support',
-        'transport_request' => 'Transport manpower',
-        'manpower_request' => 'Human manpower',
-        _ => 'Community support',
+        'healthcare_request' => appText('Health worker support'),
+        'transport_request' => appText('Transport manpower'),
+        'manpower_request' => appText('Human manpower'),
+        _ => appText('Community support'),
       };
-      return '$label needed';
+      return appTextArgs('{label} needed', {'label': label});
     }
-    if (items.length > 1) return 'Multiple resource needs';
+    if (items.length > 1) return appText('Multiple resource needs');
     return items.isEmpty
-        ? 'Community support needed'
-        : '${_itemTypeLabel(items.first)} needed';
+        ? appText('Community support needed')
+        : appTextArgs('{label} needed', {
+            'label': _itemTypeLabel(items.first),
+          });
   }
 
   String get _details {
     final kind = '${request['kind'] ?? ''}';
     final items = _itemTypes;
     final category = switch (kind) {
-      'healthcare_request' => 'Health worker support',
-      'transport_request' => 'Transport manpower',
-      'manpower_request' => 'Human manpower',
-      'donation_offer' => 'Community donation',
+      'healthcare_request' => appText('Health worker support'),
+      'transport_request' => appText('Transport manpower'),
+      'manpower_request' => appText('Human manpower'),
+      'donation_offer' => appText('Community donation'),
       _ => items.length > 1
-          ? 'Multiple resource types'
+          ? appText('Multiple resource types')
           : items.isEmpty
-              ? 'Community request'
-              : '${_itemTypeLabel(items.first)} only',
+              ? appText('Community request')
+              : appTextArgs('{label} only', {
+                  'label': _itemTypeLabel(items.first),
+                }),
     };
     final distance = request['distance_km'];
     final distanceLabel = distance is num
-        ? '${distance.toDouble().toStringAsFixed(1)} km away'
-        : 'Nearby';
+        ? appTextArgs('{distance} km away', {
+            'distance': distance.toDouble().toStringAsFixed(1),
+          })
+        : appText('Nearby');
     return '$category · $distanceLabel';
   }
 
   String _itemTypeLabel(String type) => switch (type) {
-        'food' => 'Food',
-        'drinking_water' => 'Drinking water',
-        'medical_supplies' => 'Medicine',
-        'cloth' => 'Clothing',
-        'temp_shelter' => 'Temporary shelter',
+        'food' => appText('Food'),
+        'drinking_water' => appText('Drinking water'),
+        'medical_supplies' => appText('Medicine'),
+        'cloth' => appText('Clothing'),
+        'temp_shelter' => appText('Temporary shelter'),
         _ => type.replaceAll('_', ' '),
       };
 
   String get _status {
     return switch ('${request['layer'] ?? ''}') {
-      'fulfilled' => 'Request closed',
-      'pickup' || 'donation' => 'Help on the way',
-      _ => 'Currently needed',
+      'fulfilled' => appText('Request closed'),
+      'pickup' || 'donation' => appText('Help on the way'),
+      _ => appText('Currently needed'),
     };
   }
 
@@ -688,9 +706,9 @@ class _OpportunityCard extends StatelessWidget {
                     const Icon(Icons.location_on_outlined,
                         color: appTeal, size: 17),
                     const SizedBox(width: 8),
-                    const Text(
-                      'NEARBY REQUEST',
-                      style: TextStyle(
+                    Text(
+                      appText('NEARBY REQUEST'),
+                      style: const TextStyle(
                         color: appTeal,
                         fontSize: 9,
                         letterSpacing: 0.4,
@@ -726,15 +744,16 @@ class _OpportunityCard extends StatelessWidget {
                     const SizedBox(width: 6),
                     Expanded(
                       child: Text(
-                        'Approximate request location',
-                        style: const TextStyle(color: appMuted, fontSize: 11),
+                        appText('Approximate request location'),
+                        style: const TextStyle(
+                            color: appMuted, fontSize: 11),
                       ),
                     ),
                     TextButton.icon(
                       onPressed: onJoin,
                       icon: const Icon(Icons.volunteer_activism_outlined,
                           size: 16),
-                      label: const Text('Join now'),
+                      label: Text(appText('Join now')),
                       style: TextButton.styleFrom(
                         foregroundColor: appTeal,
                         visualDensity: VisualDensity.compact,
@@ -779,25 +798,25 @@ class _VolunteerNavigationBar extends StatelessWidget {
               children: [
                 _NavItem(
                   icon: Icons.home_outlined,
-                  label: 'Home',
+                  label: appText('Home'),
                   selected: selectedIndex == 0,
                   onTap: onHome,
                 ),
                 _NavItem(
                   icon: Icons.map_outlined,
-                  label: 'Explore',
+                  label: appText('Explore'),
                   selected: selectedIndex == 1,
                   onTap: onExplore,
                 ),
                 _NavItem(
                   icon: Icons.inventory_2_outlined,
-                  label: 'Requests',
+                  label: appText('Requests'),
                   selected: selectedIndex == 2,
                   onTap: onRequests,
                 ),
                 _NavItem(
                   icon: Icons.person_outline_rounded,
-                  label: 'Profile',
+                  label: appText('Profile'),
                   selected: selectedIndex == 3,
                   onTap: onProfile,
                 ),

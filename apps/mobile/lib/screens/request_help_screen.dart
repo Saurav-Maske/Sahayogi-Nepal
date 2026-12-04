@@ -170,7 +170,7 @@ class _RequestHelpScreenState extends State<RequestHelpScreen> {
             Padding(
               padding: const EdgeInsets.only(bottom: 8),
               child: Text(
-                title,
+                appText(title),
                 style: const TextStyle(
                   color: appNavy,
                   fontSize: 18,
@@ -270,248 +270,257 @@ class _RequestHelpScreenState extends State<RequestHelpScreen> {
 
   @override
   Widget build(BuildContext context) => ValueListenableBuilder<AppLanguage>(
-        valueListenable: AppLanguageController.language,
-        builder: (context, language, child) => Scaffold(
-        backgroundColor: appPaper,
-        body: SafeArea(
-          bottom: false,
-          child: Form(
-            key: _formKey,
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(24, 12, 24, 20),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
+      valueListenable: AppLanguageController.language,
+      builder: (context, language, child) => Scaffold(
+            backgroundColor: appPaper,
+            body: SafeArea(
+              bottom: false,
+              child: Form(
+                key: _formKey,
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(24, 12, 24, 20),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      IconButton(
-                        onPressed: () => Navigator.of(context).pop(),
-                        tooltip: 'Back',
-                        icon: const Icon(Icons.arrow_back_rounded),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          appText('Request Help'),
-                          style: const TextStyle(
-                            color: appNavy,
-                            fontSize: 18,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ),
-                      const AppLanguageToggle(),
-                      const Icon(
-                        Icons.verified_user_outlined,
-                        color: appTeal,
-                        size: 20,
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 18),
-                  Text(
-                    appText('Tell us what you need.'),
-                    style: TextStyle(
-                      color: appNavy,
-                      fontSize: 24,
-                      height: 1.2,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                  const SizedBox(height: 24),
-                  FormAssistantButton(
-                    formType: 'resource_request',
-                    prompt: appText('Describe what you need in English, नेपाली, or both.'),
-                    onApply: _applyFormSuggestions,
-                  ),
-                  const SizedBox(height: 20),
-                  _fieldLabel('Contact information'),
-                  const SizedBox(height: 8),
-                  _textField(
-                    controller: _contactController,
-                    hint: 'Phone number for responders to reach you',
-                    keyboardType: TextInputType.phone,
-                    validator: validateNepalPhone,
-                  ),
-                  const SizedBox(height: 16),
-                  _fieldLabel('Requester name'),
-                  const SizedBox(height: 8),
-                  _textField(
-                    controller: _requesterNameController,
-                    hint: 'Your full name',
-                    validator: validateRequesterName,
-                  ),
-                  const SizedBox(height: 30),
-                  ...List.generate(
-                    _resourceCategories.length,
-                    (index) => Padding(
-                      padding: EdgeInsets.only(
-                        bottom:
-                            index == _resourceCategories.length - 1 ? 0 : 18,
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                      Row(
                         children: [
-                          Row(
-                            children: [
-                              Expanded(child: _fieldLabel('Resource category')),
-                              if (_resourceCategories.length > 1)
-                                IconButton(
-                                  onPressed: () => _removeResourceNeed(index),
-                                  visualDensity: VisualDensity.compact,
-                                  tooltip: 'Remove resource',
-                                  icon: const Icon(
-                                    Icons.remove_circle_outline_rounded,
-                                    color: appMuted,
-                                    size: 19,
-                                  ),
-                                ),
-                            ],
+                          IconButton(
+                            onPressed: () => Navigator.of(context).pop(),
+                            tooltip: appText('Back'),
+                            icon: const Icon(Icons.arrow_back_rounded),
                           ),
-                          const SizedBox(height: 8),
-                          _choiceField(
-                            value:
-                                _resourceCategories[index] ?? 'Select category',
-                            error: _categoryErrors[index],
-                            onTap: () => _chooseValue(
-                              title: 'Resource category',
-                              values: _categoryOptions,
-                              selectedValue: _resourceCategories[index] ?? '',
-                              onSelected: (value) => setState(() {
-                                _resourceCategories[index] = value;
-                                _categoryErrors[index] = false;
-                              }),
-                            ),
-                          ),
-                          if (_categoryErrors[index]) ...[
-                            const SizedBox(height: 6),
-                            Text(
-                              appText('Choose a resource category.'),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              appText('Request Help'),
                               style: const TextStyle(
-                                color: Colors.redAccent,
-                                fontSize: 11,
+                                color: appNavy,
+                                fontSize: 18,
+                                fontWeight: FontWeight.w700,
                               ),
                             ),
-                          ],
-                          const SizedBox(height: 18),
-                          _fieldLabel('Required quantity'),
-                          const SizedBox(height: 8),
-                          _textField(
-                            controller: _quantityControllers[index],
-                            hint: 'Enter a number',
-                            keyboardType: TextInputType.number,
-                            suffixText: 'kit',
-                            validator: (value) {
-                              final quantity =
-                                  int.tryParse(value?.trim() ?? '');
-                              return quantity == null || quantity < 1
-                                  ? 'Enter a valid quantity'
-                                  : null;
-                            },
+                          ),
+                          const AppLanguageToggle(),
+                          const Icon(
+                            Icons.verified_user_outlined,
+                            color: appTeal,
+                            size: 20,
                           ),
                         ],
                       ),
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: TextButton.icon(
-                      onPressed: _addResourceNeed,
-                      style: TextButton.styleFrom(
-                        foregroundColor: appTeal,
-                        padding: EdgeInsets.zero,
-                        minimumSize: const Size(0, 36),
-                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      ),
-                      icon: const Icon(Icons.add_rounded, size: 20),
-                      label: Text(
-                        appText('Add another resource'),
-                        style: const TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
+                      const SizedBox(height: 18),
+                      Text(
+                        appText('Tell us what you need.'),
+                        style: TextStyle(
+                          color: appNavy,
+                          fontSize: 24,
+                          height: 1.2,
+                          fontWeight: FontWeight.w800,
                         ),
                       ),
-                    ),
+                      const SizedBox(height: 24),
+                      FormAssistantButton(
+                        formType: 'resource_request',
+                        prompt: appText(
+                            'Describe what you need in English, नेपाली, or both.'),
+                        onApply: _applyFormSuggestions,
+                      ),
+                      const SizedBox(height: 20),
+                      _fieldLabel('Contact information'),
+                      const SizedBox(height: 8),
+                      _textField(
+                        controller: _contactController,
+                        hint: 'Phone number for responders to reach you',
+                        keyboardType: TextInputType.phone,
+                        validator: validateNepalPhone,
+                      ),
+                      const SizedBox(height: 16),
+                      _fieldLabel('Requester name'),
+                      const SizedBox(height: 8),
+                      _textField(
+                        controller: _requesterNameController,
+                        hint: 'Your full name',
+                        validator: validateRequesterName,
+                      ),
+                      const SizedBox(height: 30),
+                      ...List.generate(
+                        _resourceCategories.length,
+                        (index) => Padding(
+                          padding: EdgeInsets.only(
+                            bottom: index == _resourceCategories.length - 1
+                                ? 0
+                                : 18,
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  Expanded(
+                                      child: _fieldLabel('Resource category')),
+                                  if (_resourceCategories.length > 1)
+                                    IconButton(
+                                      onPressed: () =>
+                                          _removeResourceNeed(index),
+                                      visualDensity: VisualDensity.compact,
+                                      tooltip: appText('Remove resource'),
+                                      icon: const Icon(
+                                        Icons.remove_circle_outline_rounded,
+                                        color: appMuted,
+                                        size: 19,
+                                      ),
+                                    ),
+                                ],
+                              ),
+                              const SizedBox(height: 8),
+                              _choiceField(
+                                value: _resourceCategories[index] ??
+                                    'Select category',
+                                error: _categoryErrors[index],
+                                onTap: () => _chooseValue(
+                                  title: 'Resource category',
+                                  values: _categoryOptions,
+                                  selectedValue:
+                                      _resourceCategories[index] ?? '',
+                                  onSelected: (value) => setState(() {
+                                    _resourceCategories[index] = value;
+                                    _categoryErrors[index] = false;
+                                  }),
+                                ),
+                              ),
+                              if (_categoryErrors[index]) ...[
+                                const SizedBox(height: 6),
+                                Text(
+                                  appText('Choose a resource category.'),
+                                  style: const TextStyle(
+                                    color: Colors.redAccent,
+                                    fontSize: 11,
+                                  ),
+                                ),
+                              ],
+                              const SizedBox(height: 18),
+                              _fieldLabel('Required quantity'),
+                              const SizedBox(height: 8),
+                              _textField(
+                                controller: _quantityControllers[index],
+                                hint: 'Enter a number',
+                                keyboardType: TextInputType.number,
+                                suffixText: appText('kit'),
+                                validator: (value) {
+                                  final quantity =
+                                      int.tryParse(value?.trim() ?? '');
+                                  return quantity == null || quantity < 1
+                                      ? appText('Enter a valid quantity')
+                                      : null;
+                                },
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: TextButton.icon(
+                          onPressed: _addResourceNeed,
+                          style: TextButton.styleFrom(
+                            foregroundColor: appTeal,
+                            padding: EdgeInsets.zero,
+                            minimumSize: const Size(0, 36),
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          ),
+                          icon: const Icon(Icons.add_rounded, size: 20),
+                          label: Text(
+                            appText('Add another resource'),
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 18),
+                      Text(
+                        appText(
+                            'Food · Drinking Water · Medicine\nClothing · Temporary Shelter'),
+                        style: const TextStyle(
+                          color: appMuted,
+                          fontSize: 12,
+                          height: 1.5,
+                        ),
+                      ),
+                      const SizedBox(height: 22),
+                      Text(
+                        appText('Where is help needed?'),
+                        style: const TextStyle(
+                          color: appNavy,
+                          fontSize: 18,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 18),
+                      LiveLocationMapPreview(
+                        locationAllowed: _locationAllowed,
+                        locationServiceEnabled: _locationServiceEnabled,
+                        currentLocation: _currentLocation,
+                        selectedLocation: _location,
+                        onTap: _chooseLocationOnMap,
+                      ),
+                      const SizedBox(height: 18),
+                      _choiceField(
+                        value: _location == null
+                            ? 'Choose location on map'
+                            : '${_location!.latitude.toStringAsFixed(5)}, ${_location!.longitude.toStringAsFixed(5)}',
+                        error: _locationError,
+                        leading: const Icon(
+                          Icons.location_on_outlined,
+                          color: appTeal,
+                          size: 20,
+                        ),
+                        onTap: _chooseLocationOnMap,
+                      ),
+                      if (_locationError) ...[
+                        const SizedBox(height: 6),
+                        Text(
+                          appText('Choose a location for the request.'),
+                          style: const TextStyle(
+                              color: Colors.redAccent, fontSize: 11),
+                        ),
+                      ],
+                      const SizedBox(height: 18),
+                      _fieldLabel('Estimated number of affected people'),
+                      const SizedBox(height: 8),
+                      _textField(
+                        controller: _affectedPeopleController,
+                        hint: 'e.g. 8 people',
+                        keyboardType: TextInputType.number,
+                        validator: (value) {
+                          final count = int.tryParse(value?.trim() ?? '');
+                          if (count == null || count < 1) {
+                            return appText(
+                                'Enter a valid number of affected people');
+                          }
+                          return null;
+                        },
+                      ),
+                      const SizedBox(height: 24),
+                      SizedBox(
+                        width: double.infinity,
+                        height: 52,
+                        child: FilledButton(
+                          onPressed: _isSubmitting ? null : _submitRequest,
+                          child: Text(appText(_isSubmitting
+                              ? 'Submitting…'
+                              : 'Submit request')),
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 18),
-                  Text(
-                    appText('Food · Drinking Water · Medicine\nClothing · Temporary Shelter'),
-                    style: const TextStyle(
-                      color: appMuted,
-                      fontSize: 12,
-                      height: 1.5,
-                    ),
-                  ),
-                  const SizedBox(height: 22),
-                  Text(
-                    appText('Where is help needed?'),
-                    style: const TextStyle(
-                      color: appNavy,
-                      fontSize: 18,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  const SizedBox(height: 18),
-                  LiveLocationMapPreview(
-                    locationAllowed: _locationAllowed,
-                    locationServiceEnabled: _locationServiceEnabled,
-                    currentLocation: _currentLocation,
-                    selectedLocation: _location,
-                    onTap: _chooseLocationOnMap,
-                  ),
-                  const SizedBox(height: 18),
-                  _choiceField(
-                    value: _location == null
-                        ? 'Choose location on map'
-                        : '${_location!.latitude.toStringAsFixed(5)}, ${_location!.longitude.toStringAsFixed(5)}',
-                    error: _locationError,
-                    leading: const Icon(
-                      Icons.location_on_outlined,
-                      color: appTeal,
-                      size: 20,
-                    ),
-                    onTap: _chooseLocationOnMap,
-                  ),
-                  if (_locationError) ...[
-                    const SizedBox(height: 6),
-                    Text(
-                      appText('Choose a location for the request.'),
-                      style: const TextStyle(color: Colors.redAccent, fontSize: 11),
-                    ),
-                  ],
-                  const SizedBox(height: 18),
-                  _fieldLabel('Estimated number of affected people'),
-                  const SizedBox(height: 8),
-                  _textField(
-                    controller: _affectedPeopleController,
-                    hint: 'e.g. 8 people',
-                    keyboardType: TextInputType.number,
-                    validator: (value) {
-                      final count = int.tryParse(value?.trim() ?? '');
-                      if (count == null || count < 1) {
-                        return 'Enter a valid number of affected people';
-                      }
-                      return null;
-                    },
-                  ),
-                  const SizedBox(height: 24),
-                  SizedBox(
-                    width: double.infinity,
-                    height: 52,
-                    child: FilledButton(
-                      onPressed: _isSubmitting ? null : _submitRequest,
-                      child: Text(appText(
-                          _isSubmitting ? 'Submitting…' : 'Submit request')),
-                    ),
-                  ),
-                ],
+                ),
               ),
             ),
-          ),
-        ),
-        bottomNavigationBar: _requestNavigationBar(context),
-      ));
+            bottomNavigationBar: _requestNavigationBar(context),
+          ));
 
   Widget _fieldLabel(String text) => Text(
         appText(text),
@@ -649,7 +658,8 @@ Widget _requestNavigationBar(BuildContext context) => Container(
               ),
               _RequestNavigationItem(
                 icon: Icons.person_outline_rounded,
-                label: appText(VolunteerAuthService.hasSession ? 'Profile' : 'Join'),
+                label: appText(
+                    VolunteerAuthService.hasSession ? 'Profile' : 'Join'),
                 selected: false,
                 onTap: () => openVolunteerLogin(context),
               ),
