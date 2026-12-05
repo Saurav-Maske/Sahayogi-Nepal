@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'volunteer_auth_service.dart';
@@ -15,6 +16,12 @@ class SavedVolunteerApplication {
   });
 
   static const _storageKey = 'sahayogi_volunteer_application_v1';
+  static const _secureStorage = FlutterSecureStorage();
+
+  static Future<void> clearLegacyStorage() async {
+    final preferences = await SharedPreferences.getInstance();
+    await preferences.remove(_storageKey);
+  }
 
   final String applicationId;
   final String status;
@@ -31,10 +38,9 @@ class SavedVolunteerApplication {
 
   static Future<void> save(SavedVolunteerApplication application) async {
     try {
-      final preferences = await SharedPreferences.getInstance();
-      await preferences.setString(
-        _storageKey,
-        jsonEncode({
+      await _secureStorage.write(
+        key: _storageKey,
+        value: jsonEncode({
           'application_id': application.applicationId,
           'status': application.status,
           'name': application.name,
@@ -50,8 +56,7 @@ class SavedVolunteerApplication {
 
   static Future<SavedVolunteerApplication?> load() async {
     try {
-      final preferences = await SharedPreferences.getInstance();
-      final encoded = preferences.getString(_storageKey);
+      final encoded = await _secureStorage.read(key: _storageKey);
       if (encoded == null) return null;
       final value = jsonDecode(encoded);
       if (value is! Map) return null;
@@ -93,18 +98,16 @@ class SavedVolunteerApplication {
 
   static Future<void> clearForEmail(String email) async {
     try {
-      final preferences = await SharedPreferences.getInstance();
       final application = await load();
       if (application?.email.toLowerCase() == email.trim().toLowerCase()) {
-        await preferences.remove(_storageKey);
+        await _secureStorage.delete(key: _storageKey);
       }
     } catch (_) {}
   }
 
   static Future<void> clear() async {
     try {
-      final preferences = await SharedPreferences.getInstance();
-      await preferences.remove(_storageKey);
+      await _secureStorage.delete(key: _storageKey);
     } catch (_) {}
   }
 }

@@ -123,6 +123,15 @@ class _DonateResourcesScreenState extends State<DonateResourcesScreen> {
     });
   }
 
+  Future<String?> _setAssistantLocation(LatLng location) async {
+    if (!mounted) return null;
+    setState(() {
+      _location = location;
+      _locationError = false;
+    });
+    return '${location.latitude.toStringAsFixed(5)}, ${location.longitude.toStringAsFixed(5)}';
+  }
+
   @override
   void dispose() {
     for (final controller in _quantityControllers) {
@@ -197,8 +206,15 @@ class _DonateResourcesScreenState extends State<DonateResourcesScreen> {
       final phone = values['requester_phone']?.toString() ?? '';
       if (name.isNotEmpty) _donorNameController.text = name;
       if (phone.isNotEmpty) _contactController.text = phone;
-      final items = values['items'];
-      if (items is List && items.isNotEmpty) {
+      final rawItems = values['items'];
+      final items = rawItems is List
+          ? rawItems
+              .where((item) =>
+                  item is Map &&
+                  (item['category'] is String || item['quantity'] != null))
+              .toList()
+          : <dynamic>[];
+      if (items.isNotEmpty) {
         for (final controller in _quantityControllers) {
           controller.dispose();
         }
@@ -212,11 +228,44 @@ class _DonateResourcesScreenState extends State<DonateResourcesScreen> {
           ..clear()
           ..addAll(List<bool>.filled(items.length, false));
         for (var index = 0; index < items.length; index++) {
-          _quantityControllers[index].text = '${items[index]['quantity']}';
+          final quantity = items[index]['quantity'];
+          _quantityControllers[index].text = quantity == null ? '' : '$quantity';
         }
       }
     });
   }
+
+  List<String> _validateVoiceFields() {
+    final invalid = <String>[];
+    if (validateRequesterName(_donorNameController.text) != null) {
+      invalid.add('requester_name');
+    }
+    if (validateNepalPhone(_contactController.text) != null) {
+      invalid.add('requester_phone');
+    }
+    if (_categories.isEmpty || _categories.any((item) => item == null)) {
+      invalid.add('item_category');
+    }
+    if (_quantityControllers.isEmpty ||
+        _quantityControllers.any((controller) =>
+            (int.tryParse(controller.text.trim()) ?? 0) < 1)) {
+      invalid.add('quantity');
+    }
+    if (_location == null) invalid.add('Location');
+    return invalid;
+  }
+
+  Map<String, String> _voiceConfirmationDetails() => {
+        'Donor name': _donorNameController.text.trim(),
+        'Contact number': _contactController.text.trim(),
+        'Resource category': _categories.whereType<String>().join(', '),
+        'Available quantity': _quantityControllers
+            .map((controller) => '${controller.text.trim()} kit')
+            .join(', '),
+        'Pickup location': _location == null
+            ? ''
+            : '${_location!.latitude.toStringAsFixed(5)}, ${_location!.longitude.toStringAsFixed(5)}',
+      };
 
   Future<void> _submitDonation() async {
     final fieldsValid = _formKey.currentState!.validate();
@@ -312,9 +361,22 @@ class _DonateResourcesScreenState extends State<DonateResourcesScreen> {
                       const SizedBox(height: 24),
                       FormAssistantButton(
                         formType: 'donation_offer',
-                        prompt: appText(
-                            'Describe what you can donate in English, नेपाली, or both.'),
                         onApply: _applyFormSuggestions,
+                        onChooseLocation: _setAssistantLocation,
+                        initialLocation: _location,
+                        validateFields: _validateVoiceFields,
+                        confirmationDetails: _voiceConfirmationDetails,
+                        onComplete: _submitDonation,
+                        locationLabel: _location == null
+                            ? null
+                            : '${_location!.latitude.toStringAsFixed(5)}, ${_location!.longitude.toStringAsFixed(5)}',
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        appText(
+                          'Voice fills the form details; choose the location on the map.',
+                        ),
+                        style: const TextStyle(color: appMuted, fontSize: 12),
                       ),
                       const SizedBox(height: 20),
                       ...List.generate(

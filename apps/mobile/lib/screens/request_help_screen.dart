@@ -124,6 +124,15 @@ class _RequestHelpScreenState extends State<RequestHelpScreen> {
     });
   }
 
+  Future<String?> _setAssistantLocation(LatLng location) async {
+    if (!mounted) return null;
+    setState(() {
+      _location = location;
+      _locationError = false;
+    });
+    return '${location.latitude.toStringAsFixed(5)}, ${location.longitude.toStringAsFixed(5)}';
+  }
+
   @override
   void dispose() {
     for (final controller in _quantityControllers) {
@@ -204,8 +213,15 @@ class _RequestHelpScreenState extends State<RequestHelpScreen> {
       if (values['affected_people'] != null) {
         _affectedPeopleController.text = '${values['affected_people']}';
       }
-      final items = values['items'];
-      if (items is List && items.isNotEmpty) {
+      final rawItems = values['items'];
+      final items = rawItems is List
+          ? rawItems
+              .where((item) =>
+                  item is Map &&
+                  (item['category'] is String || item['quantity'] != null))
+              .toList()
+          : <dynamic>[];
+      if (items.isNotEmpty) {
         for (final controller in _quantityControllers) {
           controller.dispose();
         }
@@ -219,11 +235,48 @@ class _RequestHelpScreenState extends State<RequestHelpScreen> {
           ..clear()
           ..addAll(List<bool>.filled(items.length, false));
         for (var index = 0; index < items.length; index++) {
-          _quantityControllers[index].text = '${items[index]['quantity']}';
+          final quantity = items[index]['quantity'];
+          _quantityControllers[index].text = quantity == null ? '' : '$quantity';
         }
       }
     });
   }
+
+  List<String> _validateVoiceFields() {
+    final invalid = <String>[];
+    if (validateRequesterName(_requesterNameController.text) != null) {
+      invalid.add('requester_name');
+    }
+    if (validateNepalPhone(_contactController.text) != null) {
+      invalid.add('requester_phone');
+    }
+    final affected = int.tryParse(_affectedPeopleController.text.trim());
+    if (affected == null || affected < 1) invalid.add('affected_people');
+    if (_resourceCategories.isEmpty || _resourceCategories.any((item) => item == null)) {
+      invalid.add('item_category');
+    }
+    if (_quantityControllers.isEmpty ||
+        _quantityControllers.any((controller) =>
+            (int.tryParse(controller.text.trim()) ?? 0) < 1)) {
+      invalid.add('quantity');
+    }
+    if (_location == null) invalid.add('Location');
+    return invalid;
+  }
+
+  Map<String, String> _voiceConfirmationDetails() => {
+        'Requester name': _requesterNameController.text.trim(),
+        'Contact number': _contactController.text.trim(),
+        'Estimated number of affected people':
+            _affectedPeopleController.text.trim(),
+        'Resource category': _resourceCategories.whereType<String>().join(', '),
+        'Required quantity': _quantityControllers
+            .map((controller) => '${controller.text.trim()} kit')
+            .join(', '),
+        'Location': _location == null
+            ? ''
+            : '${_location!.latitude.toStringAsFixed(5)}, ${_location!.longitude.toStringAsFixed(5)}',
+      };
 
   Future<void> _submitRequest() async {
     final fieldsValid = _formKey.currentState!.validate();
@@ -321,9 +374,22 @@ class _RequestHelpScreenState extends State<RequestHelpScreen> {
                       const SizedBox(height: 24),
                       FormAssistantButton(
                         formType: 'resource_request',
-                        prompt: appText(
-                            'Describe what you need in English, नेपाली, or both.'),
                         onApply: _applyFormSuggestions,
+                        onChooseLocation: _setAssistantLocation,
+                        initialLocation: _location,
+                        validateFields: _validateVoiceFields,
+                        confirmationDetails: _voiceConfirmationDetails,
+                        onComplete: _submitRequest,
+                        locationLabel: _location == null
+                            ? null
+                            : '${_location!.latitude.toStringAsFixed(5)}, ${_location!.longitude.toStringAsFixed(5)}',
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        appText(
+                          'Voice fills the form details; choose the location on the map.',
+                        ),
+                        style: const TextStyle(color: appMuted, fontSize: 12),
                       ),
                       const SizedBox(height: 20),
                       _fieldLabel('Contact information'),

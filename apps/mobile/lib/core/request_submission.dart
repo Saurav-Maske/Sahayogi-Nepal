@@ -2,21 +2,30 @@ import 'dart:convert';
 
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'api.dart';
 import 'app_language.dart';
 
 const _savedRequestsKey = 'sahayogi_submitted_requests_v1';
+const _secureStorage = FlutterSecureStorage();
+
+Future<void> clearLegacyRequestStorage() async {
+  final preferences = await SharedPreferences.getInstance();
+  await preferences.remove(_savedRequestsKey);
+}
 
 Future<List<Map<String, dynamic>>> loadSavedRequests() async {
   try {
-    final preferences = await SharedPreferences.getInstance();
-    final encoded = preferences.getStringList(_savedRequestsKey) ?? const [];
+    final encoded = await _secureStorage.read(key: _savedRequestsKey);
+    if (encoded == null) return const [];
+    final decodedList = jsonDecode(encoded);
+    if (decodedList is! List) return const [];
     final records = <Map<String, dynamic>>[];
-    for (final entry in encoded) {
+    for (final entry in decodedList) {
       try {
-        final decoded = jsonDecode(entry);
+        final decoded = entry is String ? jsonDecode(entry) : entry;
         if (decoded is Map) records.add(Map<String, dynamic>.from(decoded));
       } on FormatException {
         // Ignore a damaged local record and keep the remaining submissions.
@@ -32,8 +41,7 @@ Future<List<Map<String, dynamic>>> loadSavedRequests() async {
 /// volunteer signs in so one account never sees a previous user's local list.
 Future<void> clearSavedRequests() async {
   try {
-    final preferences = await SharedPreferences.getInstance();
-    await preferences.remove(_savedRequestsKey);
+    await _secureStorage.delete(key: _savedRequestsKey);
   } catch (_) {
     // A local cleanup failure must not prevent sign-in.
   }
@@ -48,7 +56,6 @@ Future<void> saveSubmittedRequest({
   if (reference is! String || token is! String) return;
 
   try {
-    final preferences = await SharedPreferences.getInstance();
     final records = await loadSavedRequests();
     records.removeWhere((record) => record['public_ref'] == reference);
     records.insert(0, {
@@ -62,9 +69,9 @@ Future<void> saveSubmittedRequest({
       'created_at': DateTime.now().toUtc().toIso8601String(),
       'status': response['status'] ?? 'pending_admin_review',
     });
-    await preferences.setStringList(
-      _savedRequestsKey,
-      records.take(100).map(jsonEncode).toList(),
+    await _secureStorage.write(
+      key: _savedRequestsKey,
+      value: jsonEncode(records.take(100).toList()),
     );
   } catch (_) {
     // API success remains valid even if local request history cannot be saved.
@@ -78,7 +85,6 @@ Future<void> updateSavedRequestStatus(String reference, String status) async {
 Future<void> updateSavedRequestStatuses(
     Map<String, String> statusByReference) async {
   try {
-    final preferences = await SharedPreferences.getInstance();
     final records = await loadSavedRequests();
     var changed = false;
     for (final record in records) {
@@ -89,9 +95,9 @@ Future<void> updateSavedRequestStatuses(
       }
     }
     if (changed) {
-      await preferences.setStringList(
-        _savedRequestsKey,
-        records.map(jsonEncode).toList(),
+      await _secureStorage.write(
+        key: _savedRequestsKey,
+        value: jsonEncode(records),
       );
     }
   } catch (_) {

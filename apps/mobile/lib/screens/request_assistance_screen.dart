@@ -122,6 +122,15 @@ class _RequestAssistanceScreenState extends State<RequestAssistanceScreen> {
     });
   }
 
+  Future<String?> _setAssistantLocation(LatLng location) async {
+    if (!mounted) return null;
+    setState(() {
+      _location = location;
+      _locationError = false;
+    });
+    return '${location.latitude.toStringAsFixed(5)}, ${location.longitude.toStringAsFixed(5)}';
+  }
+
   @override
   void dispose() {
     _contactController.dispose();
@@ -214,6 +223,44 @@ class _RequestAssistanceScreenState extends State<RequestAssistanceScreen> {
       }
     });
   }
+
+  List<String> _validateVoiceFields() {
+    final invalid = <String>[];
+    if (validateRequesterName(_requesterNameController.text) != null) {
+      invalid.add('requester_name');
+    }
+    if (validateNepalPhone(_contactController.text) != null) {
+      invalid.add('requester_phone');
+    }
+    if (_affectedPeopleController.text.trim().isEmpty ||
+        (int.tryParse(_affectedPeopleController.text.trim()) ?? 0) < 1) {
+      invalid.add('affected_people');
+    }
+    if (_assistanceTypes.isEmpty || _assistanceTypes.any((type) => type == null)) {
+      invalid.add('assistance_type');
+    }
+    if (_numberControllers.isEmpty ||
+        _numberControllers.any((controller) =>
+            (int.tryParse(controller.text.trim()) ?? 0) < 1)) {
+      invalid.add('volunteers_needed');
+    }
+    if (_location == null) invalid.add('Location');
+    return invalid;
+  }
+
+  Map<String, String> _voiceConfirmationDetails() => {
+        'Requester name': _requesterNameController.text.trim(),
+        'Contact number': _contactController.text.trim(),
+        'Estimated number of affected people':
+            _affectedPeopleController.text.trim(),
+        'Assistance type': _assistanceTypes.whereType<String>().join(', '),
+        'Number of volunteers needed': _numberControllers
+            .map((controller) => controller.text.trim())
+            .join(', '),
+        'Location': _location == null
+            ? ''
+            : '${_location!.latitude.toStringAsFixed(5)}, ${_location!.longitude.toStringAsFixed(5)}',
+      };
 
   Future<void> _submitRequest() async {
     final fieldsValid = _formKey.currentState!.validate();
@@ -315,9 +362,22 @@ class _RequestAssistanceScreenState extends State<RequestAssistanceScreen> {
                       const SizedBox(height: 24),
                       FormAssistantButton(
                         formType: 'health',
-                        prompt: appText(
-                            'Describe the assistance needed in English, नेपाली, or both.'),
                         onApply: _applyFormSuggestions,
+                        onChooseLocation: _setAssistantLocation,
+                        initialLocation: _location,
+                        validateFields: _validateVoiceFields,
+                        confirmationDetails: _voiceConfirmationDetails,
+                        onComplete: _submitRequest,
+                        locationLabel: _location == null
+                            ? null
+                            : '${_location!.latitude.toStringAsFixed(5)}, ${_location!.longitude.toStringAsFixed(5)}',
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        appText(
+                          'Voice fills the form details; choose the location on the map.',
+                        ),
+                        style: const TextStyle(color: appMuted, fontSize: 12),
                       ),
                       const SizedBox(height: 20),
                       _fieldLabel('Contact number'),

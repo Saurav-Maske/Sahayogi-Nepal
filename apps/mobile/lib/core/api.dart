@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 /// Wraps the `{ data, error }` contract from docs/API-CONTRACT.md.
@@ -545,6 +547,66 @@ class Api {
       }
       return ApiResult(data: Map<String, dynamic>.from(rawData));
     } on FunctionException catch (error) {
+      final envelope = _functionErrorDetails(error.details);
+      final rawError = envelope['error'];
+      final body = rawError is Map
+          ? Map<String, dynamic>.from(rawError)
+          : envelope;
+      return ApiResult(
+        errorCode: body['code']?.toString() ?? 'assistant_failed',
+        errorMessage:
+            body['message']?.toString() ??
+                'Could not prepare suggestions. Check the assist-form deployment and function logs.',
+      );
+    } catch (error) {
+      return ApiResult(errorCode: 'network', errorMessage: error.toString());
+    }
+  }
+
+  static Map<String, dynamic> _functionErrorDetails(Object? details) {
+    if (details is Map) return Map<String, dynamic>.from(details);
+    if (details is String) {
+      try {
+        final decoded = jsonDecode(details);
+        if (decoded is Map) return Map<String, dynamic>.from(decoded);
+      } catch (_) {
+        if (details.trim().isNotEmpty) return {'message': details.trim()};
+      }
+    }
+    return <String, dynamic>{};
+  }
+
+  /// Sends recorded audio through the server-side proxy, which owns the
+  /// speech provider credential.
+  static Future<ApiResult<Map<String, dynamic>>> transcribeSpeech(
+    String audioBase64,
+  ) async {
+    try {
+      final response = await _sb.functions.invoke(
+        'speech-api',
+        body: {'audio_base64': audioBase64, 'mime_type': 'audio/mp4'},
+      ).timeout(const Duration(seconds: 100));
+      final envelope = response.data is Map
+          ? Map<String, dynamic>.from(response.data as Map)
+          : <String, dynamic>{};
+      final rawError = envelope['error'];
+      if (rawError is Map) {
+        final error = Map<String, dynamic>.from(rawError);
+        return ApiResult(
+          errorCode: error['code']?.toString() ?? 'speech_failed',
+          errorMessage:
+              error['message']?.toString() ?? 'Speech recognition failed.',
+        );
+      }
+      final data = envelope['data'];
+      if (data is! Map || data['transcript'] is! String) {
+        return const ApiResult(
+          errorCode: 'invalid_response',
+          errorMessage: 'The speech service returned an unexpected response.',
+        );
+      }
+      return ApiResult(data: Map<String, dynamic>.from(data));
+    } on FunctionException catch (error) {
       final details = error.details;
       final envelope = details is Map
           ? Map<String, dynamic>.from(details)
@@ -554,9 +616,56 @@ class Api {
           ? Map<String, dynamic>.from(rawError)
           : <String, dynamic>{};
       return ApiResult(
-        errorCode: body['code']?.toString() ?? 'assistant_failed',
+        errorCode: body['code']?.toString() ?? 'speech_failed',
         errorMessage:
-            body['message']?.toString() ?? 'Could not prepare suggestions.',
+            body['message']?.toString() ?? 'Speech recognition failed.',
+      );
+    } catch (error) {
+      return ApiResult(errorCode: 'network', errorMessage: error.toString());
+    }
+  }
+
+  /// Generates spoken audio through the server-side TTS proxy.
+  static Future<ApiResult<Map<String, dynamic>>> synthesizeSpeech(
+    String text,
+  ) async {
+    try {
+      final response = await _sb.functions.invoke(
+        'speech-api',
+        body: {'action': 'synthesize', 'text': text},
+      ).timeout(const Duration(seconds: 60));
+      final envelope = response.data is Map
+          ? Map<String, dynamic>.from(response.data as Map)
+          : <String, dynamic>{};
+      final rawError = envelope['error'];
+      if (rawError is Map) {
+        final error = Map<String, dynamic>.from(rawError);
+        return ApiResult(
+          errorCode: error['code']?.toString() ?? 'speech_failed',
+          errorMessage: error['message']?.toString() ?? 'Speech generation failed.',
+        );
+      }
+      final data = envelope['data'];
+      if (data is! Map || data['audio_base64'] is! String) {
+        return const ApiResult(
+          errorCode: 'invalid_response',
+          errorMessage: 'The voice service returned an unexpected response.',
+        );
+      }
+      return ApiResult(data: Map<String, dynamic>.from(data));
+    } on FunctionException catch (error) {
+      final details = error.details;
+      final envelope = details is Map
+          ? Map<String, dynamic>.from(details)
+          : <String, dynamic>{};
+      final rawError = envelope['error'];
+      final body = rawError is Map
+          ? Map<String, dynamic>.from(rawError)
+          : <String, dynamic>{};
+      return ApiResult(
+        errorCode: body['code']?.toString() ?? 'speech_failed',
+        errorMessage:
+            body['message']?.toString() ?? 'Speech generation failed.',
       );
     } catch (error) {
       return ApiResult(errorCode: 'network', errorMessage: error.toString());
