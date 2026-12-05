@@ -745,7 +745,7 @@ class _VolunteerAssignmentScreenState extends State<VolunteerAssignmentScreen> {
                       const SizedBox(height: 18),
                       Text(
                         appText('Request details'),
-                        style: TextStyle(
+                        style: const TextStyle(
                           color: appNavy,
                           fontSize: 18,
                           fontWeight: FontWeight.w700,
@@ -794,7 +794,7 @@ class _VolunteerAssignmentScreenState extends State<VolunteerAssignmentScreen> {
                                       ? 'Route to requested destination'
                                       : 'Route to hub'
                               : 'Destination route preview'),
-                          style: TextStyle(
+                          style: const TextStyle(
                             color: appNavy,
                             fontSize: 18,
                             fontWeight: FontWeight.w700,

@@ -486,9 +486,8 @@ class _FormAssistantDialogState extends State<_FormAssistantDialog> {
         margin: const EdgeInsets.only(bottom: 8),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
         decoration: BoxDecoration(
-          color: isAssistant
-              ? const Color(0xFFEAF1F4)
-              : appTeal.withValues(alpha: 0.12),
+          color:
+              isAssistant ? const Color(0xFFEAF1F4) : appTeal.withValues(alpha: 0.12),
           borderRadius: BorderRadius.circular(14),
         ),
         child: Text(turn['content'] ?? ''),

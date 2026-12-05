@@ -20,6 +20,8 @@ jobs:
         with:
           channel: 'stable'
           cache: true
+      - run: cp .env.example .env
+        working-directory: ./apps/mobile
       - run: flutter pub get
         working-directory: ./apps/mobile
       - run: flutter analyze
@@ -34,6 +36,8 @@ jobs:
         with:
           channel: 'stable'
           cache: true
+      - run: cp .env.example .env
+        working-directory: ./apps/mobile
       - run: flutter pub get
         working-directory: ./apps/mobile
       - run: flutter test
@@ -53,6 +57,14 @@ jobs:
         with:
           channel: 'stable'
           cache: true
+      # .env is gitignored but listed as an asset in pubspec.yaml, so CI has to create it.
+      - name: Create .env
+        working-directory: ./apps/mobile
+        env:
+          ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
+          ELEVENLABS_VOICE_ID: ${{ secrets.ELEVENLABS_VOICE_ID }}
+        run: |
+          printf 'ELEVENLABS_API_KEY=%s\nELEVENLABS_VOICE_ID=%s\n' "$ELEVENLABS_API_KEY" "$ELEVENLABS_VOICE_ID" > .env
       - run: flutter pub get
         working-directory: ./apps/mobile
       - name: Configure production Android signing

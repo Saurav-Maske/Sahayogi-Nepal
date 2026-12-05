@@ -147,7 +147,7 @@ class _HomeScreenState extends State<HomeScreen> {
             Text(
               appText('You’re not alone.\nLet’s find you support.'),
               textAlign: TextAlign.center,
-              style: TextStyle(
+              style: const TextStyle(
                 color: Colors.white,
                 fontSize: 24,
                 height: 1.2,
@@ -174,10 +174,10 @@ class _HomeScreenState extends State<HomeScreen> {
                   children: [
                     Text(
                       appText('Request Help'),
-                      style: TextStyle(fontWeight: FontWeight.w700),
+                      style: const TextStyle(fontWeight: FontWeight.w700),
                     ),
-                    SizedBox(width: 10),
-                    Icon(Icons.arrow_forward_rounded, size: 20),
+                    const SizedBox(width: 10),
+                    const Icon(Icons.arrow_forward_rounded, size: 20),
                   ],
                 ),
               ),
